@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The product has one light theme. shadcn components refer to this variant. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --canvas: #faf9f6;
+  --surface: #ffffff;
+  --sand: #f3f1ec;
+  --hairline: #e7e5e0;
+  --espresso: #1c1917;
+  --espresso-hover: #292524;
+  --stone: #6b6760;
+
+  /* Functional accents: use them only to say something about state. */
+  --forest: #15803d; /* verified, healthy, protected */
+  --forest-hover: #166534;
+  --terracotta: #c2410c; /* service due, caution */
+  --crimson: #b91c1c; /* dispute, error */
+  --terracotta-soft: #fbf1ea; /* behind a caution */
+
+  --background: var(--canvas);
+  --foreground: var(--espresso);
+  --card: var(--surface);
+  --card-foreground: var(--espresso);
+  --popover: var(--surface);
+  --popover-foreground: var(--espresso);
+  --primary: var(--espresso);
+  --primary-foreground: var(--canvas);
+  --secondary: var(--sand);
+  --secondary-foreground: var(--espresso);
+  --muted: var(--sand);
+  --muted-foreground: var(--stone);
+  --accent: var(--sand);
+  --accent-foreground: var(--espresso);
+  --destructive: var(--crimson);
+  --border: var(--hairline);
+  --input: #d6d3cc;
+  --ring: var(--espresso);
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-inter), sans-serif;
+  /* By name, because --font-jetbrains includes an Arial fallback that would supply
+     the rupee sign, which JetBrains Mono lacks. */
+  --font-mono: "JetBrains Mono", "Inter", ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--espresso-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-forest: var(--forest);
+  --color-forest-hover: var(--forest-hover);
+  --color-terracotta: var(--terracotta);
+  --color-crimson: var(--crimson);
+  --color-terracotta-soft: var(--terracotta-soft);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold;
+    letter-spacing: -0.025em;
+  }
+  /* Headings are tracked tightly, which narrows spaces too; this keeps words apart. */
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    word-spacing: 0.08em;
+  }
+  /* Every lucide icon, whatever the component that renders it. */
+  .lucide {
+    stroke-width: 1.5;
+  }
+}
+
+/* Money, IDs, serial numbers, codes and countdowns. */
+@utility figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@custom-variant lang-hi (&:lang(hi));

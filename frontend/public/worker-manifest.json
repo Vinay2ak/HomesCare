@@ -1,0 +1,30 @@
+{
+  "id": "/w",
+  "name": "HomeCare Jobs",
+  "short_name": "HomeCare Jobs",
+  "description": "Send repair photos and get paid. No login.",
+  "start_url": "/w",
+  "scope": "/w",
+  "lang": "en-IN",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FAF9F6",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

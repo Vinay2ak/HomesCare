@@ -1,0 +1,38 @@
+[project]
+name = "homecare-ai-media-service"
+version = "0.1.0"
+description = "AI repair triage and media storage"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "arq>=0.26.3",
+    "boto3>=1.36",
+    "botocore>=1.36",
+    "fastapi>=0.115",
+    "google-genai>=1.20",
+    "homecare-shared",
+    "httpx>=0.28",
+    "pillow>=11",
+    "pydantic>=2.10",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn[standard]>=0.34",
+]
+
+[dependency-groups]
+dev = [
+    "fakeredis>=2.26",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+homecare-shared = { path = "../../shared", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]

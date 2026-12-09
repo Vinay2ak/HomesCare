@@ -1,0 +1,293 @@
+name: homecare
+
+x-service-env: &service-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
+  JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-3600}
+  INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?copy .env.example to .env}
+
+x-data-deps: &data-deps
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?copy .env.example to .env}
+      ESCROW_DB_PASSWORD: ${ESCROW_DB_PASSWORD:?copy .env.example to .env}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
+    healthcheck:
+      # -h forces TCP: the temporary server used during init only has a socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # AOF: streams carry escrow events, so they must survive a restart.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    # MinIO no longer publishes images. Chainguard builds this one from source;
+    # it is RELEASE.2026-11-23T00-10-37Z and includes the mc client.
+    image: &minio-image cgr.dev/chainguard/minio@sha256:8cde9032435b9e5c99e2b19a72307e42ee733c8f7e00c918752a146564acae0e
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?copy .env.example to .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio-init:
+    image: *minio-image
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-homecare-media}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$S3_BUCKET_NAME"
+
+  core-api:
+    build: &core-build
+      context: .
+      dockerfile: services/core-api/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment: &core-env
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://core_svc:${CORE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ESCROW_SERVICE_URL: http://escrow-service:8002
+    depends_on:
+      <<: *data-deps
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 15s
+      start_interval: 1s
+
+  # Applies escrow events to jobs, warranties and home scores.
+  core-event-worker:
+    build: *core-build
+    command: ["python", "-m", "app.workers.event_consumer"]
+    init: true
+    restart: unless-stopped
+    environment: *core-env
+    depends_on:
+      <<: *data-deps
+
+  escrow-service:
+    build:
+      context: .
+      dockerfile: services/escrow-service/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://escrow_svc:${ESCROW_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      CORE_API_URL: http://core-api:8001
+    depends_on:
+      <<: *data-deps
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 15s
+      start_interval: 1s
+
+  ai-media-service:
+    build: &ai-build
+      context: .
+      dockerfile: services/ai-media-service/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment: &ai-env
+      <<: *service-env
+      DATABASE_URL: postgresql+asyncpg://ai_svc:${AI_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      CORE_API_URL: http://core-api:8001
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      AI_MOCK_MODE: ${AI_MOCK_MODE:-false}
+      AI_REQUESTS_PER_HOUR: ${AI_REQUESTS_PER_HOUR:-30}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?copy .env.example to .env}
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:?copy .env.example to .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?copy .env.example to .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?copy .env.example to .env}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-homecare-media}
+    depends_on:
+      <<: *data-deps
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 15s
+      start_interval: 1s
+
+  # Sends notifications for escrow events, and daily warranty reminders.
+  ai-arq-worker:
+    build: *ai-build
+    command: ["python", "-m", "app.workers.arq_worker"]
+    init: true
+    restart: unless-stopped
+    environment: *ai-env
+    depends_on:
+      <<: *data-deps
+      core-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "arq", "--check", "app.workers.arq_worker.WorkerSettings"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
+
+  gateway:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      core-api:
+        condition: service_healthy
+      escrow-service:
+        condition: service_healthy
+      ai-media-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_interval: 1s
+      start_period: 10s
+
+  # Started only by `make seed`.
+  demo-seed:
+    build: *core-build
+    command: ["python", "/srv/scripts/seed_demo.py"]
+    profiles: [seed]
+    environment:
+      <<: *core-env
+      PYTHONPATH: /srv/services/core-api
+      CORE_URL: http://core-api:8001
+      AI_URL: http://ai-media-service:8003
+      # Upload URLs name the public host, which containers cannot reach.
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL}
+    volumes:
+      - ./scripts:/srv/scripts:ro
+    depends_on:
+      core-api:
+        condition: service_healthy
+      escrow-service:
+        condition: service_healthy
+      ai-media-service:
+        condition: service_healthy
+      core-event-worker:
+        condition: service_started
+
+  # Started only by the make test targets; the database lives in memory.
+  postgres-test:
+    image: postgres:16-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_PASSWORD: test
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  core-api-test:
+    build:
+      context: .
+      dockerfile: services/core-api/Dockerfile
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:test@postgres-test:5432/postgres
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+
+  escrow-service-test:
+    build:
+      context: .
+      dockerfile: services/escrow-service/Dockerfile
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:test@postgres-test:5432/postgres
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+
+  ai-media-service-test:
+    build:
+      context: .
+      dockerfile: services/ai-media-service/Dockerfile
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:test@postgres-test:5432/postgres
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:
