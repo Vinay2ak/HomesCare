@@ -8,4 +8,4 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS --retry 3 --max-time 60 "${{ vars.API_URL || 'https://homecare-api.onrender.com' }}/healthz"
+      - run: curl -fsS --retry 3 --max-time 60 "${{ vars.API_URL || 'https://homecare-api-2wtr.onrender.com' }}/healthz"
