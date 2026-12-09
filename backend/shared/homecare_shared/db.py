@@ -41,6 +41,8 @@ def create_engine(database_url: str, schema: str) -> AsyncEngine:
     return create_async_engine(
         database_url,
         pool_pre_ping=True,
+        # Hosted Postgres (Neon) drops idle connections; replace them first.
+        pool_recycle=240,
         # Keeps phone numbers, addresses and link tokens out of logged errors.
         hide_parameters=True,
         connect_args={"timeout": 5, "server_settings": {"search_path": schema}},

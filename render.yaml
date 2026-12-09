@@ -1,0 +1,57 @@
+# Render Blueprint: free web service (whole backend in one container) + free Redis.
+services:
+  - type: web
+    name: homecare-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/deploy/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # "development" shows the login code on screen until an SMS provider is added.
+      - key: ENVIRONMENT
+        value: development
+      - key: AI_MOCK_MODE
+        value: "true"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: homecare-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_SERVICE_KEY
+        generateValue: true
+      - key: CORE_DATABASE_URL
+        sync: false
+      - key: ESCROW_DATABASE_URL
+        sync: false
+      - key: AI_DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: WEB_BASE_URL
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_PUBLIC_ENDPOINT_URL
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: homecare-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
