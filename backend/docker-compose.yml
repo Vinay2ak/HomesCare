@@ -98,7 +98,7 @@ services:
     restart: unless-stopped
     environment: &core-env
       <<: *service-env
-      DATABASE_URL: postgresql+asyncpg://core_svc:${CORE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: ${CORE_DATABASE_URL:-postgresql+asyncpg://core_svc:${CORE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}}
       ESCROW_SERVICE_URL: http://escrow-service:8002
     depends_on:
       <<: *data-deps
@@ -128,7 +128,7 @@ services:
     restart: unless-stopped
     environment:
       <<: *service-env
-      DATABASE_URL: postgresql+asyncpg://escrow_svc:${ESCROW_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: ${ESCROW_DATABASE_URL:-postgresql+asyncpg://escrow_svc:${ESCROW_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}}
       CORE_API_URL: http://core-api:8001
     depends_on:
       <<: *data-deps
@@ -148,7 +148,7 @@ services:
     restart: unless-stopped
     environment: &ai-env
       <<: *service-env
-      DATABASE_URL: postgresql+asyncpg://ai_svc:${AI_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: ${AI_DATABASE_URL:-postgresql+asyncpg://ai_svc:${AI_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}}
       CORE_API_URL: http://core-api:8001
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
