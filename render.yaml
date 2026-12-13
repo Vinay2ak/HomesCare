@@ -24,10 +24,10 @@ services:
         generateValue: true
       - key: INTERNAL_SERVICE_KEY
         generateValue: true
-      # Encrypts names, numbers and addresses. Without it nothing starts, and a lost key can't be
-      # replaced: keep a copy in a password manager. At least 32 characters.
+      # Encrypts names, numbers and addresses. Render makes it once. Never change or delete it: a
+      # lost key can't be replaced. Keep a copy of it in a password manager.
       - key: DATA_ENCRYPTION_KEY
-        sync: false
+        generateValue: true
       - key: CORE_DATABASE_URL
         sync: false
       - key: ESCROW_DATABASE_URL

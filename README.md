@@ -265,7 +265,7 @@ Key folders: `src/lib/api-client.ts` (fetch wrapper, token refresh), `src/lib/qu
 
 Production settings live in each platform's dashboard, never in git. The backend needs `CORE_DATABASE_URL`, `ESCROW_DATABASE_URL`, `AI_DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_SERVICE_KEY`, `DATA_ENCRYPTION_KEY`, the `S3_*` values, `CORS_ORIGIN` and `WEB_BASE_URL` (plus `GEMINI_API_KEY` for real AI, and the three `RAZORPAY_*` values for fees). The web app needs `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`, `STORAGE_ORIGIN` (the public address of the photo storage) and the three `NEXT_PUBLIC_GRIEVANCE_*` values.
 
-> **`DATA_ENCRYPTION_KEY` must be on Render before this version is deployed,** and it must never change. Make one with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and keep a copy in a password manager: without it, the names, numbers and addresses in the database are lost for good.
+> **Never change or delete `DATA_ENCRYPTION_KEY`.** Render makes it once, from `render.yaml`. Copy it from Render's Environment page into a password manager: without it, the names, numbers and addresses in the database are lost for good.
 
 ---
 
