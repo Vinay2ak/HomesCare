@@ -14,9 +14,13 @@ os.environ.update(
     ENVIRONMENT="test",
     JWT_SECRET="test-jwt-secret-0123456789abcdef0123456789",
     INTERNAL_SERVICE_KEY="test-internal-key-0123456789abcdef01234",
+    DATA_ENCRYPTION_KEY="test-data-key-0123456789abcdef0123456789",
     DATABASE_URL=DATABASE_URL,
     REDIS_URL="redis://127.0.0.1:1/0",
     ESCROW_SERVICE_URL="http://127.0.0.1:1",
+    WEB_BASE_URL="http://web.test",
+    RAZORPAY_WEBHOOK_SECRET="test-webhook-secret",
+    PAYMENTS_SIMULATED="true",
 )
 
 from app.main import app  # noqa: E402

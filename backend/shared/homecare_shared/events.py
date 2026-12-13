@@ -1,4 +1,4 @@
-"""Escrow domain events carried on Redis Streams.
+"""Escrow and quote events carried on Redis Streams.
 
 Delivery is at least once: a message is acknowledged only after its handler
 succeeds, so handlers must be idempotent (deduplicate on `event_id`).
@@ -8,7 +8,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
@@ -18,6 +18,7 @@ from redis.exceptions import RedisError, ResponseError
 from homecare_shared.context import get_request_id, request_id_var
 
 ESCROW_STREAM = "escrow.events"
+QUOTE_STREAM = "quote.events"
 STREAM_MAX_LENGTH = 100_000
 # Must stay above EventConsumer.block_ms, or idle blocking reads would time out.
 REDIS_SOCKET_TIMEOUT_SECONDS = 10
@@ -65,8 +66,23 @@ EscrowEvent = Annotated[
     EscrowFundedEvent | EscrowReleasedEvent | EscrowDisputedEvent | EscrowRefundedEvent,
     Field(discriminator="event_type"),
 ]
-EventHandler = Callable[[EscrowEvent], Awaitable[None]]
 ESCROW_EVENT_ADAPTER: TypeAdapter[EscrowEvent] = TypeAdapter(EscrowEvent)
+
+
+class QuoteCheckEvent(BaseModel):
+    """Carries no names or links: whoever handles it asks core-api for them."""
+
+    model_config = ConfigDict(frozen=True)
+
+    event_id: UUID = Field(default_factory=uuid4)
+    occurred_at: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
+    request_id: str | None = Field(default_factory=get_request_id)
+    event_type: Literal["quote.sent", "quote.verdict_ready"]
+    quote_check_id: UUID
+
+
+QUOTE_EVENT_ADAPTER: TypeAdapter[QuoteCheckEvent] = TypeAdapter(QuoteCheckEvent)
+EventHandler = Callable[[Any], Awaitable[None]]
 
 
 def create_redis(url: str) -> Redis:
@@ -78,7 +94,9 @@ def create_redis(url: str) -> Redis:
     )
 
 
-async def publish_event(redis: Redis, event: EscrowEvent, stream: str = ESCROW_STREAM) -> str:
+async def publish_event(
+    redis: Redis, event: EscrowEvent | QuoteCheckEvent, stream: str = ESCROW_STREAM
+) -> str:
     """Append an event to the stream and return its stream message ID."""
     return await redis.xadd(
         stream,
@@ -105,6 +123,7 @@ class EventConsumer:
         consumer: str,
         handler: EventHandler,
         stream: str = ESCROW_STREAM,
+        adapter: TypeAdapter[Any] = ESCROW_EVENT_ADAPTER,
         batch_size: int = 10,
         block_ms: int = 5_000,
         retry_after_ms: int = 60_000,
@@ -115,6 +134,7 @@ class EventConsumer:
         self._consumer = consumer
         self._handler = handler
         self._stream = stream
+        self._adapter = adapter
         self._batch_size = batch_size
         self._block_ms = block_ms
         self._retry_after_ms = retry_after_ms
@@ -167,7 +187,7 @@ class EventConsumer:
 
     async def _process(self, message_id: str, fields: dict[str, str], *, is_retry: bool) -> None:
         try:
-            event = ESCROW_EVENT_ADAPTER.validate_json(fields.get("data", ""))
+            event = self._adapter.validate_json(fields.get("data", ""))
         except ValidationError as exc:
             await self._dead_letter(message_id, fields, f"invalid event: {exc.error_count()} errors")
             return

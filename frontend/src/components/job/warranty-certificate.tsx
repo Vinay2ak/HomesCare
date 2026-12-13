@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatPaise } from "@/lib/format";
 import { timeLeft, useNow } from "@/lib/time-left";
+import { useText } from "@/lib/use-language";
 import type { EscrowAccount, JobDetail, Warranty } from "@/types/api";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -19,10 +20,11 @@ interface WarrantyCertificateProps {
 
 /** Shown from the moment the money is released. The warranty follows shortly after. */
 export function WarrantyCertificate({ job, escrow, isNew }: WarrantyCertificateProps) {
+  const t = useText();
   const { warranty } = job;
   return (
     <motion.section
-      aria-label="Warranty certificate"
+      aria-label={t("Warranty certificate", "वारंटी सर्टिफ़िकेट")}
       initial={isNew ? { opacity: 0, y: 12 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
@@ -32,15 +34,19 @@ export function WarrantyCertificate({ job, escrow, isNew }: WarrantyCertificateP
         <Checkmark isNew={isNew} />
         <div className="min-w-0">
           <p className="font-heading text-xl font-semibold tracking-[-0.025em]">
-            {warranty?.duration_days ?? 60}-Day Warranty Shield
+            {t(
+              `${warranty?.duration_days ?? 60}-Day Warranty Shield`,
+              `${warranty?.duration_days ?? 60} दिन की वारंटी शील्ड`,
+            )}
           </p>
           <p role="status" className="mt-0.5 text-[15px]">
             {escrow ? (
               <>
-                <span className="figure">{formatPaise(escrow.gross_amount_paise)}</span> released
+                <span className="figure">{formatPaise(escrow.gross_amount_paise)}</span>{" "}
+                {t("released", "दे दिए गए")}
               </>
             ) : (
-              "Repair approved"
+              t("Repair approved", "मरम्मत मंज़ूर")
             )}
           </p>
         </div>
@@ -61,11 +67,13 @@ export function WarrantyCertificate({ job, escrow, isNew }: WarrantyCertificateP
           ) : (
             <motion.div key="pending" exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               <dl className={grid}>
-                <Fact label="Status">Issuing your certificate…</Fact>
-                <Fact label="Covered until">
+                <Fact label={t("Status", "स्थिति")}>
+                  {t("Issuing your certificate…", "सर्टिफ़िकेट बन रहा है…")}
+                </Fact>
+                <Fact label={t("Covered until", "कब तक")}>
                   <Skeleton className="h-5 w-28" />
                 </Fact>
-                <Fact label="Certificate">
+                <Fact label={t("Certificate", "सर्टिफ़िकेट")}>
                   <Skeleton className="h-5 w-40" />
                 </Fact>
               </dl>
@@ -75,13 +83,15 @@ export function WarrantyCertificate({ job, escrow, isNew }: WarrantyCertificateP
         <p className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-dashed border-input pt-5 text-sm text-muted-foreground">
           <span className="flex items-center gap-2">
             <LockKeyhole className="size-4 shrink-0" />
-            {warranty ? "Saved in your Home Passport" : "Saving to your Home Passport"}
+            {warranty
+              ? t("Saved in your Home Passport", "आपके होम पासपोर्ट में सेव है")
+              : t("Saving to your Home Passport", "होम पासपोर्ट में सेव हो रहा है")}
           </span>
           <Link
             href={`/homes/${job.home_id}?tab=warranties`}
             className="font-medium text-foreground underline underline-offset-4"
           >
-            See all warranties
+            {t("See all warranties", "सारी वारंटी देखें")}
           </Link>
         </p>
       </div>
@@ -92,23 +102,24 @@ export function WarrantyCertificate({ job, escrow, isNew }: WarrantyCertificateP
 const grid = "mt-5 grid gap-5 sm:grid-cols-3";
 
 function Details({ warranty }: { warranty: Warranty }) {
+  const t = useText();
   const now = useNow();
   const left = timeLeft(warranty.expires_at, now);
   return (
     <dl className={grid}>
-      <Fact label="Status">
+      <Fact label={t("Status", "स्थिति")}>
         {warranty.status === "CLAIMED" ? (
-          "Claimed"
+          t("Claimed", "इस्तेमाल हुई")
         ) : left && warranty.status === "ACTIVE" ? (
           <span className="text-forest">
-            <span className="figure">{left.amount}</span> {left.unit} left
+            <span className="figure">{left.amount}</span> {t(left.unit)} {t("left", "बाकी")}
           </span>
         ) : (
-          "Ended"
+          t("Ended", "ख़त्म")
         )}
       </Fact>
-      <Fact label="Covered until">{formatDate(warranty.expires_at)}</Fact>
-      <Fact label="Certificate">
+      <Fact label={t("Covered until", "कब तक")}>{formatDate(warranty.expires_at)}</Fact>
+      <Fact label={t("Certificate", "सर्टिफ़िकेट")}>
         <span className="figure">{warranty.certificate_code}</span>
       </Fact>
     </dl>

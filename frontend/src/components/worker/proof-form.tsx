@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, ScanText } from "lucide-react";
+import { ScanText } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PhotoSlot } from "@/components/worker/photo-slot";
+import { Step } from "@/components/worker/step";
 import { ai, core } from "@/lib/api-client";
 import { toE164 } from "@/lib/phone";
 import { readDraft, saveDraft } from "@/lib/proof-draft";
@@ -251,46 +252,5 @@ function Field({ id, label, children }: { id: string; label: string; children: R
       </label>
       {children}
     </div>
-  );
-}
-
-interface StepProps {
-  number: number;
-  title: string;
-  hint: string;
-  isDone: boolean;
-  isLast?: boolean;
-  text: WorkerText;
-  children: React.ReactNode;
-}
-
-function Step({ number, title, hint, isDone, isLast, text, children }: StepProps) {
-  return (
-    <li className={cn("relative pl-12", !isLast && "pb-9")}>
-      {!isLast && (
-        <span
-          aria-hidden
-          className={cn(
-            "absolute top-11 bottom-2 left-[17.5px] w-px",
-            isDone ? "bg-forest" : "bg-input",
-          )}
-        />
-      )}
-      <span
-        className={cn(
-          "absolute top-0 left-0 flex size-9 items-center justify-center rounded-full border text-lg font-semibold transition-colors duration-200",
-          isDone ? "border-forest bg-forest text-white" : "border-foreground bg-card",
-        )}
-      >
-        {isDone ? (
-          <Check aria-label={text.done} className="size-5 [stroke-width:2.5]" />
-        ) : (
-          <span className="figure">{number}</span>
-        )}
-      </span>
-      <h2 className="pt-1 text-xl leading-7">{title}</h2>
-      <p className="mt-0.5 text-base">{hint}</p>
-      <div className="mt-4 grid gap-3">{children}</div>
-    </li>
   );
 }

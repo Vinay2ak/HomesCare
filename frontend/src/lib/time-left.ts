@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
+import type { Text } from "@/lib/language";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+
+const daysText = (amount: number): Text => ({ en: amount === 1 ? "day" : "days", hi: "दिन" });
+const hoursText = (amount: number): Text => ({ en: amount === 1 ? "hour" : "hours", hi: "घंटे" });
 
 /** The current time, updated every minute. */
 export function useNow(): number {
@@ -17,7 +21,7 @@ export function useNow(): number {
 export function timeLeft(until: string, now: number) {
   const left = Date.parse(until) - now;
   if (left <= 0) return null;
-  const [amount, unit] =
-    left > DAY ? [Math.ceil(left / DAY), "day"] : [Math.ceil(left / HOUR), "hour"];
-  return { amount, unit: amount === 1 ? unit : `${unit}s` };
+  const isDays = left > DAY;
+  const amount = Math.ceil(left / (isDays ? DAY : HOUR));
+  return { amount, unit: isDays ? daysText(amount) : hoursText(amount) };
 }

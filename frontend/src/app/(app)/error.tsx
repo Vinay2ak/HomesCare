@@ -2,15 +2,22 @@
 
 import { EmptyState } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { useText } from "@/lib/use-language";
 
 /** Keeps the navigation, so people can go elsewhere. */
 export default function AppError() {
+  const t = useText();
   return (
     <EmptyState
-      title="Something went wrong"
-      action={<Button onClick={() => window.location.reload()}>Try again</Button>}
+      title={t("Something went wrong", "कुछ गड़बड़ हुई")}
+      action={
+        <Button onClick={() => window.location.reload()}>{t("Try again", "फिर कोशिश करें")}</Button>
+      }
     >
-      Nothing you saved is lost. Load the page again.
+      {t(
+        "Nothing you saved is lost. Load the page again.",
+        "सेव किया हुआ कुछ नहीं खोया। पेज फिर से खोलें।",
+      )}
     </EmptyState>
   );
 }

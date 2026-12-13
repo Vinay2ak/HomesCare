@@ -6,17 +6,20 @@ import Link from "next/link";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { formatInr, formatLedgerDate } from "@/lib/format";
+import type { Text } from "@/lib/language";
 import { timelineQuery } from "@/lib/queries";
+import { useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 import type { TimelineEntry } from "@/types/api";
 
-const EVENT: Record<TimelineEntry["event_type"], string> = {
-  JOB_CREATED: "Reported",
-  PROOF_SUBMITTED: "Repaired, with photo proof",
-  WARRANTY_ISSUED: "Warranty issued",
+const EVENT: Record<TimelineEntry["event_type"], Text> = {
+  JOB_CREATED: { en: "Reported", hi: "बताया गया" },
+  PROOF_SUBMITTED: { en: "Repaired, with photo proof", hi: "ठीक हुआ, फ़ोटो के साथ" },
+  WARRANTY_ISSUED: { en: "Warranty issued", hi: "वारंटी मिली" },
 };
 
 export function TimelineTab({ homeId }: { homeId: string }) {
+  const t = useText();
   const timeline = useInfiniteQuery(timelineQuery(homeId));
   const entries = timeline.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -26,9 +29,11 @@ export function TimelineTab({ homeId }: { homeId: string }) {
   }
   if (entries.length === 0) {
     return (
-      <EmptyState title="Nothing has happened yet">
-        Each repair adds a dated entry here: what was wrong, who fixed it, what it cost and what is
-        still under warranty.
+      <EmptyState title={t("Nothing has happened yet", "अभी कुछ नहीं हुआ")}>
+        {t(
+          "Each repair adds a dated entry here: what was wrong, who fixed it, what it cost and what is still under warranty.",
+          "हर मरम्मत यहाँ तारीख़ के साथ जुड़ती है: क्या ख़राब था, किसने ठीक किया, कितना लगा और क्या अब भी वारंटी में है।",
+        )}
       </EmptyState>
     );
   }
@@ -55,7 +60,9 @@ export function TimelineTab({ homeId }: { homeId: string }) {
           aria-disabled={timeline.isFetchingNextPage}
           onClick={() => !timeline.isFetchingNextPage && void timeline.fetchNextPage()}
         >
-          {timeline.isFetchingNextPage ? "Loading…" : "Show earlier"}
+          {timeline.isFetchingNextPage
+            ? t("Loading…", "लोड हो रहा है…")
+            : t("Show earlier", "पहले वाली दिखाएँ")}
         </Button>
       )}
     </>
@@ -69,6 +76,7 @@ interface EntryProps {
 }
 
 function Entry({ entry, showDate, last }: EntryProps) {
+  const t = useText();
   const date = (
     <time dateTime={entry.occurred_at} className="figure text-[13px] text-muted-foreground">
       {formatLedgerDate(entry.occurred_at)}
@@ -98,7 +106,7 @@ function Entry({ entry, showDate, last }: EntryProps) {
       >
         <div className="min-w-0">
           {showDate && <p className="mb-1.5 md:hidden">{date}</p>}
-          <p className="text-sm text-muted-foreground">{EVENT[entry.event_type]}</p>
+          <p className="text-sm text-muted-foreground">{t(EVENT[entry.event_type])}</p>
           <h3 className="mt-0.5 font-sans text-[15px] font-medium tracking-normal wrap-anywhere">
             {entry.title}
           </h3>
@@ -126,11 +134,14 @@ function Entry({ entry, showDate, last }: EntryProps) {
 }
 
 function WorkerBadge({ source }: { source: TimelineEntry["job_source"] }) {
+  const t = useText();
   const Icon = source === "PLATFORM_BOOKED" ? BadgeCheck : UserRound;
   return (
     <span className="inline-flex items-center gap-1.5">
       <Icon className="size-4" />
-      {source === "PLATFORM_BOOKED" ? "Platform Verified" : "Local Technician Logged"}
+      {source === "PLATFORM_BOOKED"
+        ? t("Platform Verified", "HomeCare का जाँचा हुआ")
+        : t("Local Technician Logged", "अपना टेक्नीशियन")}
     </span>
   );
 }

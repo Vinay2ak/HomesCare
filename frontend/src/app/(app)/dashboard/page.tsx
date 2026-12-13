@@ -7,16 +7,19 @@ import { useState } from "react";
 import { HealthRing } from "@/components/health-ring";
 import { AddHome } from "@/components/homes/add-home";
 import { LoadError } from "@/components/page";
+import { QuoteCard } from "@/components/quotes/quote-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatInr, formatPaise } from "@/lib/format";
 import { homesQuery, homeSummaryQuery, jobEscrowQuery, jobsByStatusQuery } from "@/lib/queries";
 import { sharePassport } from "@/lib/share";
+import { useLanguage, useText } from "@/lib/use-language";
 import { useAuthStore } from "@/stores/auth-store";
 import { useHomeStore } from "@/stores/home-store";
 import type { Home } from "@/types/api";
 
 export default function DashboardPage() {
+  const t = useText();
   const firstName = useAuthStore((state) => state.user?.full_name?.split(" ")[0]);
   const { selectedId, select } = useHomeStore();
   const [adding, setAdding] = useState(false);
@@ -28,7 +31,7 @@ export default function DashboardPage() {
       <header className="mb-8 flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[15px] text-muted-foreground">
-            {firstName ? `Hello, ${firstName}` : "Hello"}
+            {firstName ? t(`Hello, ${firstName}`, `नमस्ते, ${firstName}`) : t("Hello", "नमस्ते")}
           </p>
           {homes.isPending ? (
             <Skeleton className="mt-1.5 h-9 w-56" />
@@ -39,7 +42,8 @@ export default function DashboardPage() {
         {home && (
           <Button variant="ghost" className="-mr-2 px-2" onClick={() => setAdding(true)}>
             <Plus />
-            Add <span className="-ml-0.5 max-sm:sr-only">a home</span>
+            {t("Add", "जोड़ें")}{" "}
+            <span className="-ml-0.5 max-sm:sr-only">{t("a home", "नया घर")}</span>
           </Button>
         )}
       </header>
@@ -51,6 +55,7 @@ export default function DashboardPage() {
       ) : home ? (
         <>
           <AttentionStrip />
+          <QuoteCard home={home} />
           <HomeStats key={home.id} home={home} />
           <QuickActions home={home} />
         </>
@@ -69,9 +74,12 @@ interface HomeSwitcherProps {
 }
 
 function HomeSwitcher({ homes, current, onSelect }: HomeSwitcherProps) {
+  const t = useText();
   const heading = "text-[28px] leading-9 md:text-[32px] md:leading-10";
   if (homes.length < 2) {
-    return <h1 className={`${heading} wrap-anywhere`}>{current?.nickname ?? "Welcome"}</h1>;
+    return (
+      <h1 className={`${heading} wrap-anywhere`}>{current?.nickname ?? t("Welcome", "स्वागत है")}</h1>
+    );
   }
   return (
     <div className="relative -mx-2 rounded-lg px-2 transition-colors focus-within:ring-2 focus-within:ring-foreground hover:bg-secondary">
@@ -80,7 +88,7 @@ function HomeSwitcher({ homes, current, onSelect }: HomeSwitcherProps) {
         <ChevronDown aria-hidden className="size-6 shrink-0 text-muted-foreground" />
       </h1>
       <select
-        aria-label="Switch home"
+        aria-label={t("Switch home", "घर बदलें")}
         value={current?.id}
         onChange={(event) => onSelect(event.target.value)}
         className="absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0"
@@ -97,6 +105,7 @@ function HomeSwitcher({ homes, current, onSelect }: HomeSwitcherProps) {
 
 /** Repairs in every home, because each one holds someone's money. */
 function AttentionStrip() {
+  const t = useText();
   const jobs = useQuery(jobsByStatusQuery("PROOF_SUBMITTED")).data?.items ?? [];
   const escrows = useQueries({
     queries: jobs
@@ -111,21 +120,23 @@ function AttentionStrip() {
     .reduce((sum, escrow) => sum + (escrow?.gross_amount_paise ?? 0), 0);
   return (
     <section
-      aria-label="Needs your attention"
+      aria-label={t("Needs your attention", "आपको देखना है")}
       className="mb-6 flex flex-col gap-4 rounded-xl border border-terracotta/30 bg-terracotta-soft p-5 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="text-[15px] leading-6 font-medium">
-        {jobs.length === 1 ? "1 repair" : `${jobs.length} repairs`} waiting for your before/after
-        approval
+        {t(
+          `${jobs.length === 1 ? "1 repair" : `${jobs.length} repairs`} waiting for your before/after approval`,
+          `${jobs.length} मरम्मत की पहले/बाद की फ़ोटो आपकी मंज़ूरी के इंतज़ार में`,
+        )}
         {held > 0 && (
           <span className="block font-normal text-terracotta">
-            <span className="figure">{formatPaise(held)}</span> in escrow
+            <span className="figure">{formatPaise(held)}</span> {t("in escrow", "सुरक्षित रखे हैं")}
           </span>
         )}
       </p>
       <Button asChild className="shrink-0">
         <Link href={jobs.length === 1 ? `/jobs/${jobs[0].id}` : "/jobs"}>
-          Inspect &amp; Approve
+          {t("Inspect & Approve", "देखें और मंज़ूर करें")}
         </Link>
       </Button>
     </section>
@@ -136,6 +147,8 @@ const statCard = "flex min-h-36 flex-col justify-between rounded-xl border bg-ca
 const statGrid = "grid grid-cols-2 gap-4 lg:grid-cols-4";
 
 function HomeStats({ home }: { home: Home }) {
+  const t = useText();
+  const [language] = useLanguage();
   const summary = useQuery(homeSummaryQuery(home.id));
   if (summary.isPending) return <StatsSkeleton />;
   if (summary.isError) {
@@ -144,24 +157,37 @@ function HomeStats({ home }: { home: Home }) {
   const { active_warranty_count, home_health_score, total_spend_inr, verified_repair_count } =
     summary.data;
   return (
-    <section aria-label="Home health">
+    <section aria-label={t("Home health", "घर की सेहत")}>
       <div className={statGrid}>
         <div className={`${statCard} items-start gap-3`}>
-          <HealthRing score={home_health_score} />
-          <p className="text-sm text-muted-foreground">Home Health Score</p>
+          <HealthRing score={home_health_score} language={language} />
+          <p className="text-sm text-muted-foreground">
+            {t("Home Health Score", "घर की सेहत का स्कोर")}
+          </p>
         </div>
-        <Stat label="Protected warranties" value={String(active_warranty_count)} />
-        <Stat label="Verified repairs" value={String(verified_repair_count)} />
-        <Stat label="Total logged spend" value={formatInr(total_spend_inr)} />
+        <Stat
+          label={t("Protected warranties", "चालू वारंटी")}
+          value={String(active_warranty_count)}
+        />
+        <Stat
+          label={t("Verified repairs", "सबूत वाली मरम्मत")}
+          value={String(verified_repair_count)}
+        />
+        <Stat label={t("Total logged spend", "कुल दर्ज ख़र्च")} value={formatInr(total_spend_inr)} />
       </div>
       <Link
         href={`/homes/${home.id}`}
         className="mt-4 flex items-center justify-between gap-4 rounded-xl border bg-card px-5 py-4 transition-colors hover:border-foreground/30"
       >
         <span>
-          <span className="block text-[15px] font-medium">Open Home Passport</span>
+          <span className="block text-[15px] font-medium">
+            {t("Open Home Passport", "होम पासपोर्ट खोलें")}
+          </span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
-            Rooms, appliances, service timeline and warranties
+            {t(
+              "Rooms, appliances, service timeline and warranties",
+              "कमरे, उपकरण, सर्विस का इतिहास और वारंटी",
+            )}
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
@@ -185,9 +211,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function StatsSkeleton() {
+  const t = useText();
   return (
     <div role="status" className={statGrid}>
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t("Loading", "लोड हो रहा है")}</span>
       {[0, 1, 2, 3].map((card) => (
         <Skeleton key={card} className="h-36 rounded-xl" />
       ))}
@@ -196,26 +223,27 @@ function StatsSkeleton() {
 }
 
 function QuickActions({ home }: { home: Home }) {
+  const t = useText();
   return (
     <section className="mt-10">
-      <h2 className="text-lg">Quick actions</h2>
+      <h2 className="text-lg">{t("Quick actions", "जल्दी करें")}</h2>
       <div className="mt-3.5 grid gap-4 md:grid-cols-3">
         <Action
           icon={<Camera />}
-          title="Report an Issue"
-          note="AI check from a photo"
+          title={t("Report an Issue", "ख़राबी बताएँ")}
+          note={t("AI check from a photo", "फ़ोटो से AI जाँच")}
           href={`/homes/${home.id}/report`}
         />
         <Action
           icon={<ClipboardPen />}
-          title="Log Local Technician Job"
-          note="Keep the record of your own repair"
+          title={t("Log Local Technician Job", "अपने टेक्नीशियन का काम दर्ज करें")}
+          note={t("Keep the record of your own repair", "अपनी करवाई मरम्मत का रिकॉर्ड रखें")}
           href={`/homes/${home.id}/report?log=local`}
         />
         <Action
           icon={<Share2 />}
-          title="Share Home Passport"
-          note="Copy a link without your address"
+          title={t("Share Home Passport", "होम पासपोर्ट शेयर करें")}
+          note={t("Copy a link without your address", "बिना पते वाला लिंक कॉपी करें")}
           onClick={() => void sharePassport(home.public_passport_slug)}
         />
       </div>
@@ -255,15 +283,31 @@ function Action({ icon, title, note, href, onClick }: ActionProps) {
 }
 
 function FirstHome({ onAdd }: { onAdd: () => void }) {
+  const t = useText();
   const steps = [
-    ["Add your home", "A name and an address. It takes a minute."],
-    ["Add one appliance", "Photograph its sticker and the details fill themselves in."],
-    ["Let the record build itself", "Every repair adds its price, photos and warranty."],
+    [
+      t("Add your home", "अपना घर जोड़ें"),
+      t("A name and an address. It takes a minute.", "एक नाम और पता। एक मिनट लगेगा।"),
+    ],
+    [
+      t("Add one appliance", "एक उपकरण जोड़ें"),
+      t(
+        "Photograph its sticker and the details fill themselves in.",
+        "उसके स्टिकर की फ़ोटो लें, जानकारी अपने आप भर जाएगी।",
+      ),
+    ],
+    [
+      t("Let the record build itself", "रिकॉर्ड ख़ुद बनता जाएगा"),
+      t(
+        "Every repair adds its price, photos and warranty.",
+        "हर मरम्मत अपनी कीमत, फ़ोटो और वारंटी जोड़ती है।",
+      ),
+    ],
   ];
   return (
     <section className="rounded-2xl border bg-card p-6 md:p-10">
       <h2 className="max-w-md text-2xl leading-8 text-balance">
-        Start your home&apos;s permanent record
+        {t("Start your home's permanent record", "अपने घर का पक्का रिकॉर्ड शुरू करें")}
       </h2>
       <ol className="mt-8 grid gap-6 md:grid-cols-3 md:gap-8">
         {steps.map(([title, text], index) => (
@@ -275,7 +319,7 @@ function FirstHome({ onAdd }: { onAdd: () => void }) {
         ))}
       </ol>
       <Button size="lg" className="mt-9 w-full sm:w-auto" onClick={onAdd}>
-        Add your home
+        {t("Add your home", "अपना घर जोड़ें")}
       </Button>
     </section>
   );

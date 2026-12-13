@@ -1,8 +1,8 @@
-"""Background worker for notifications: python -m app.workers.arq_worker
+"""Background worker for notifications and uploads: python -m app.workers.arq_worker
 
-It reads escrow events and enqueues one ARQ task per message to send. Tasks
+It reads escrow and quote events and enqueues one ARQ task per message to send. Tasks
 look up names, phone numbers and links in core-api when they run, so none of
-those pass through Redis.
+those pass through Redis. It also checks the files added to quote checks.
 """
 
 import asyncio
@@ -23,22 +23,33 @@ from arq.worker import run_worker
 from pydantic import BaseModel, TypeAdapter
 
 from app.config import get_settings
+from app.services.erasure import Erasure, erase, forget_old_messages
 from app.services.notifications import Contact, send_notification
+from app.services.quote_uploads import clean_up, fail_upload, process_upload
+from app.services.storage import StorageService
 from app.services.whatsapp import create_whatsapp_provider
+from app.workers.queue import QUEUE_NAME
 from homecare_shared.auth import INTERNAL_KEY_HEADER
 from homecare_shared.context import get_request_id, request_id_var
 from homecare_shared.db import create_engine
 from homecare_shared.events import (
+    QUOTE_EVENT_ADAPTER,
+    QUOTE_STREAM,
     EscrowEvent,
     EscrowFundedEvent,
     EscrowReleasedEvent,
     EventConsumer,
+    EventHandler,
+    QuoteCheckEvent,
     create_redis,
 )
 from homecare_shared.logging import REQUEST_ID_HEADER, configure_logging
 
 GROUP = "ai-media-service-group"
 MAX_TRIES = 10
+# The guest is waiting, so a file fails sooner than a message.
+MAX_FILE_TRIES = 4
+FILE_TIMEOUT_SECONDS = 600
 EXPIRY_NOTICE_DAYS = 7
 PAGE_SIZE = 500
 
@@ -74,7 +85,17 @@ class ExpiringWarranty(BaseModel):
     homeowner: Contact
 
 
+class QuoteContext(BaseModel):
+    appliance: str
+    home_nickname: str
+    status: str
+    result: str | None
+    homeowner: Contact
+    reviewers: list[Contact]
+
+
 _expiring_adapter = TypeAdapter(list[ExpiringWarranty])
+_erasures_adapter = TypeAdapter(list[Erasure])
 
 
 def format_inr(paise: int) -> str:
@@ -111,8 +132,11 @@ def retried(task: Task) -> Task:
         except Retry:
             raise
         except Exception as exc:
+            if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404:
+                logger.info("nobody to tell any more", extra={"task": task.__name__})
+                return
             attempt = ctx["job_try"]
-            logger.exception("notification task failed", extra={"attempt": attempt})
+            logger.exception("task failed", extra={"attempt": attempt})
             raise Retry(defer=min(5 * 2**attempt, 900)) from exc
         finally:
             request_id_var.reset(token)
@@ -230,6 +254,99 @@ async def check_expiring_warranties(ctx: Context) -> None:
     logger.info("expiring warranties checked", extra={"sent": sent, "failed": failed})
 
 
+# --- Quote checks ------------------------------------------------------------
+
+
+async def _get_quote(ctx: Context, quote_id: str) -> QuoteContext:
+    response = await _get(ctx, f"/internal/quote-checks/{quote_id}/notification-context")
+    return QuoteContext.model_validate_json(response.content)
+
+
+@retried
+async def tell_reviewers_of_quote(ctx: Context, quote_id: str) -> None:
+    quote = await _get_quote(ctx, quote_id)
+    if quote.status != "UPLOADED":
+        return  # Someone is on it already.
+    base_url = get_settings().web_base_url.rstrip("/")
+    for reviewer in quote.reviewers:
+        await send_notification(
+            ctx["engine"],
+            ctx["whatsapp"],
+            dedupe_key=f"{quote_id}:quote_waiting:{reviewer.id}",
+            recipient=reviewer,
+            template_name="quote_waiting",
+            # Reviewers are not told whose quote it is.
+            payload={
+                "quote_id": quote_id,
+                "appliance": quote.appliance,
+                "link": f"{base_url}/reviews/{quote_id}",
+            },
+        )
+
+
+@retried
+async def tell_family_of_verdict(ctx: Context, quote_id: str) -> None:
+    quote = await _get_quote(ctx, quote_id)
+    base_url = get_settings().web_base_url.rstrip("/")
+    await send_notification(
+        ctx["engine"],
+        ctx["whatsapp"],
+        dedupe_key=f"{quote_id}:quote_verdict",
+        recipient=quote.homeowner,
+        template_name="quote_verdict",
+        payload={
+            "homeowner_name": quote.homeowner.full_name,
+            "quote_id": quote_id,
+            "appliance": quote.appliance,
+            "home": quote.home_nickname,
+            "verdict": quote.result,
+            "link": f"{base_url}/quotes/{quote_id}",
+        },
+    )
+
+
+# --- Files for quote checks --------------------------------------------------
+
+
+@retried
+async def process_quote_upload(ctx: Context, upload_id: str) -> None:
+    try:
+        # One at a time: converting a video takes much of a small server.
+        async with ctx["file_slot"]:
+            await process_upload(
+                ctx["engine"], ctx["storage"], ctx["core_client"], UUID(upload_id)
+            )
+    except Exception:
+        if ctx["job_try"] < MAX_FILE_TRIES:
+            raise
+        logger.exception("quote file gave up", extra={"upload_id": upload_id})
+        await fail_upload(ctx["engine"], ctx["storage"], UUID(upload_id), "PROCESSING_FAILED")
+
+
+async def clean_up_quote_files(ctx: Context) -> None:
+    count = await clean_up(ctx["engine"], ctx["storage"])
+    logger.info("quote files cleaned up", extra={"files": count})
+
+
+# --- Deleting what nobody may keep -------------------------------------------
+
+
+async def erase_personal_data(ctx: Context) -> None:
+    """Files and messages of deleted accounts, withdrawn consents and checks that ended long ago.
+
+    Each one is reported back when it is done, so a failure is tried again in the next hour.
+    """
+    core: httpx.AsyncClient = ctx["core_client"]
+    response = await core.post("/internal/erasures/collect")
+    response.raise_for_status()
+    files = 0
+    for erasure in _erasures_adapter.validate_json(response.content):
+        files += await erase(ctx["engine"], ctx["storage"], erasure)
+        (await core.post(f"/internal/erasures/{erasure.id}/done")).raise_for_status()
+    messages = await forget_old_messages(ctx["engine"])
+    logger.info("personal data erased", extra={"files": files, "messages": messages})
+
+
 # --- Events to tasks -------------------------------------------------------
 
 
@@ -252,6 +369,18 @@ async def enqueue_for_event(queue: ArqRedis, event: EscrowEvent) -> None:
         await enqueue(send_payout_receipt, event.amount_minor, event.payout_reference)
 
 
+async def enqueue_for_quote(queue: ArqRedis, event: QuoteCheckEvent) -> None:
+    task = (
+        tell_reviewers_of_quote if event.event_type == "quote.sent" else tell_family_of_verdict
+    )
+    await queue.enqueue_job(
+        task.__name__,
+        event.request_id,
+        str(event.quote_check_id),
+        _job_id=f"{event.event_id}:{task.__name__}",
+    )
+
+
 def _stop_if_consumer_dies(task: asyncio.Task[None]) -> None:
     if not task.cancelled():
         logger.critical("event consumer stopped, restarting", exc_info=task.exception())
@@ -262,6 +391,8 @@ async def startup(ctx: Context) -> None:
     settings = get_settings()
     ctx["engine"] = create_engine(settings.database_url.get_secret_value(), settings.db_schema)
     ctx["whatsapp"] = create_whatsapp_provider()
+    ctx["storage"] = StorageService(settings)
+    ctx["file_slot"] = asyncio.Semaphore(1)
     ctx["core_client"] = httpx.AsyncClient(
         base_url=settings.core_api_url,
         timeout=10,
@@ -270,19 +401,34 @@ async def startup(ctx: Context) -> None:
     # ARQ's own connection returns bytes, so the stream has a separate one.
     ctx["stream_redis"] = create_redis(settings.redis_url.get_secret_value())
 
-    async def handler(event: EscrowEvent) -> None:
+    async def on_escrow_event(event: EscrowEvent) -> None:
         await enqueue_for_event(ctx["redis"], event)
 
-    consumer = EventConsumer(
-        ctx["stream_redis"], group=GROUP, consumer=socket.gethostname(), handler=handler
-    )
-    ctx["consumer"] = asyncio.create_task(consumer.run())
-    ctx["consumer"].add_done_callback(_stop_if_consumer_dies)
+    async def on_quote_event(event: QuoteCheckEvent) -> None:
+        await enqueue_for_quote(ctx["redis"], event)
+
+    def consume(handler: EventHandler, **stream: Any) -> asyncio.Task[None]:
+        consumer = EventConsumer(
+            ctx["stream_redis"],
+            group=GROUP,
+            consumer=socket.gethostname(),
+            handler=handler,
+            **stream,
+        )
+        task = asyncio.create_task(consumer.run())
+        task.add_done_callback(_stop_if_consumer_dies)
+        return task
+
+    ctx["consumers"] = [
+        consume(on_escrow_event),
+        consume(on_quote_event, stream=QUOTE_STREAM, adapter=QUOTE_EVENT_ADAPTER),
+    ]
 
 
 async def shutdown(ctx: Context) -> None:
-    ctx["consumer"].cancel()
-    await asyncio.gather(ctx["consumer"], return_exceptions=True)
+    for consumer in ctx["consumers"]:
+        consumer.cancel()
+    await asyncio.gather(*ctx["consumers"], return_exceptions=True)
     await ctx["stream_redis"].aclose()
     await ctx["core_client"].aclose()
     await ctx["engine"].dispose()
@@ -291,13 +437,23 @@ async def shutdown(ctx: Context) -> None:
 class WorkerSettings:
     functions = [
         func(task, max_tries=MAX_TRIES)
-        for task in (send_worker_proof_link, send_warranty_certificate, send_payout_receipt)
-    ]
+        for task in (
+            send_worker_proof_link,
+            send_warranty_certificate,
+            send_payout_receipt,
+            tell_reviewers_of_quote,
+            tell_family_of_verdict,
+        )
+    ] + [func(process_quote_upload, max_tries=MAX_FILE_TRIES, timeout=FILE_TIMEOUT_SECONDS)]
     # 03:30 UTC is 09:00 in India.
-    cron_jobs = [cron(check_expiring_warranties, hour=3, minute=30)]
+    cron_jobs = [
+        cron(check_expiring_warranties, hour=3, minute=30),
+        cron(clean_up_quote_files, minute=17),
+        cron(erase_personal_data, minute=32, timeout=600),
+    ]
     timezone = UTC
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url.get_secret_value())
-    queue_name = "homecare:notifications"
+    queue_name = QUEUE_NAME
     on_startup = startup
     on_shutdown = shutdown
     job_timeout = 120

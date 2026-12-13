@@ -6,6 +6,7 @@ import { FormError, TextField } from "@/components/form";
 import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui/button";
 import { core } from "@/lib/api-client";
+import { useText } from "@/lib/use-language";
 import type { Home } from "@/types/api";
 
 interface AddHomeProps {
@@ -15,12 +16,16 @@ interface AddHomeProps {
 }
 
 export function AddHome({ open, onOpenChange, onAdded }: AddHomeProps) {
+  const t = useText();
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title="Add a home"
-      description="The address is for you and the technicians you hire. It never appears on a shared passport."
+      title={t("Add a home", "घर जोड़ें")}
+      description={t(
+        "The address is for you and the technicians you hire. It never appears on a shared passport.",
+        "पता आपके और आपके बुलाए टेक्नीशियन के लिए है। शेयर किए पासपोर्ट पर यह कभी नहीं दिखता।",
+      )}
     >
       <AddHomeForm
         onAdded={(home) => {
@@ -33,6 +38,7 @@ export function AddHome({ open, onOpenChange, onAdded }: AddHomeProps) {
 }
 
 function AddHomeForm({ onAdded }: { onAdded: (home: Home) => void }) {
+  const t = useText();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     nickname: "",
@@ -70,20 +76,29 @@ function AddHomeForm({ onAdded }: { onAdded: (home: Home) => void }) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <TextField
-        label="What do you call it?"
-        placeholder="Whitefield Flat"
+        label={t("What do you call it?", "आप इसे क्या कहते हैं?")}
+        placeholder={t("Whitefield Flat", "मम्मी-पापा का घर")}
         maxLength={80}
         {...field("nickname")}
       />
       <div className="grid grid-cols-[2fr_3fr] gap-4">
-        <TextField label="Flat" optional maxLength={40} {...field("flat_number")} />
-        <TextField label="Society" optional maxLength={120} {...field("society_name")} />
+        <TextField label={t("Flat", "फ़्लैट")} optional maxLength={40} {...field("flat_number")} />
+        <TextField
+          label={t("Society", "सोसाइटी")}
+          optional
+          maxLength={120}
+          {...field("society_name")}
+        />
       </div>
-      <TextField label="Street and area" maxLength={300} {...field("address_line")} />
-      <TextField label="City" maxLength={80} {...field("city")} />
+      <TextField
+        label={t("Street and area", "गली और इलाका")}
+        maxLength={300}
+        {...field("address_line")}
+      />
+      <TextField label={t("City", "शहर")} maxLength={80} {...field("city")} />
       <FormError error={add.error} />
       <Button type="submit" size="lg" className="mt-2" aria-disabled={add.isPending}>
-        {add.isPending ? "Adding home…" : "Add home"}
+        {add.isPending ? t("Adding home…", "घर जुड़ रहा है…") : t("Add home", "घर जोड़ें")}
       </Button>
     </form>
   );

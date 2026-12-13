@@ -10,8 +10,10 @@ from app.models.ai import (
     RepairCategory,
 )
 from app.models.base import Base
+from app.models.quote import QuoteFilePurpose, QuoteUpload, QuoteUploadStatus
 
 __all__ = [
     "AIDiagnosis", "Base", "MediaObject", "MediaPurpose", "NotificationChannel",
-    "NotificationLog", "NotificationStatus", "RepairCategory",
+    "NotificationLog", "NotificationStatus", "QuoteFilePurpose", "QuoteUpload",
+    "QuoteUploadStatus", "RepairCategory",
 ]

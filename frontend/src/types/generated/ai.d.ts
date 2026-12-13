@@ -82,6 +82,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media/quote-upload/{device_key}/capture-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Capture Code
+         * @description Shown on screen during a capture. An old picture cannot have it.
+         */
+        post: operations["create_capture_code_media_quote_upload__device_key__capture_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/quote-upload/{device_key}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quote Uploads
+         * @description The latest file for each purpose.
+         */
+        get: operations["list_quote_uploads_media_quote_upload__device_key__files_get"];
+        put?: never;
+        /** Start Quote Upload */
+        post: operations["start_quote_upload_media_quote_upload__device_key__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/quote-upload/{device_key}/files/{upload_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quote Upload Ticket
+         * @description New addresses for the pieces that storage does not have yet.
+         */
+        get: operations["get_quote_upload_ticket_media_quote_upload__device_key__files__upload_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Quote Upload */
+        delete: operations["remove_quote_upload_media_quote_upload__device_key__files__upload_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/quote-upload/{device_key}/files/{upload_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Quote Upload
+         * @description Safe to repeat. The worker then checks the file.
+         */
+        post: operations["complete_quote_upload_media_quote_upload__device_key__files__upload_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/quote-checks/{quote_check_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quote Files
+         * @description Signed addresses, only for the family whose quote it is and for reviewers.
+         */
+        get: operations["get_quote_files_media_quote_checks__quote_check_id__files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/diagnose": {
         parameters: {
             query?: never;
@@ -193,6 +295,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Notifications Read
+         * @description Marks all of your own messages as seen.
+         */
+        post: operations["mark_notifications_read_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export My Files
+         * @description Each file has an address that works for a few minutes. Quote checks have their own.
+         */
+        get: operations["export_my_files_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -221,6 +363,11 @@ export interface components {
             manufacturing_year: number | null;
             /** Model Used */
             model_used: string;
+        };
+        /** CaptureCodeOut */
+        CaptureCodeOut: {
+            /** Code */
+            code: string;
         };
         /** CostBand */
         CostBand: {
@@ -404,6 +551,8 @@ export interface components {
             status: components["schemas"]["NotificationStatus"];
             /** Provider Message Id */
             provider_message_id: string | null;
+            /** Read At */
+            read_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -414,6 +563,11 @@ export interface components {
         NotificationPage: {
             /** Items */
             items: components["schemas"]["NotificationOut"][];
+            /**
+             * Unread
+             * @description How many of your own messages you have not seen
+             */
+            unread: number;
             /** Total */
             total: number;
             /** Limit */
@@ -462,6 +616,81 @@ export interface components {
             expires_in: number;
         };
         /**
+         * QuoteFilePurpose
+         * @description Same values as in core-api.
+         * @enum {string}
+         */
+        QuoteFilePurpose: "QUOTE_PHOTO" | "GAUGE_PHOTO" | "FAULT_CLIP";
+        /** QuoteFileUrls */
+        QuoteFileUrls: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string;
+        };
+        /** QuoteFilesOut */
+        QuoteFilesOut: {
+            /** Files */
+            files: components["schemas"]["QuoteFileUrls"][];
+            /** Expires In */
+            expires_in: number;
+        };
+        /** QuoteUploadCreate */
+        QuoteUploadCreate: {
+            purpose: components["schemas"]["QuoteFilePurpose"];
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime" | "video/webm";
+            /** Size Bytes */
+            size_bytes: number;
+            /** Capture Code */
+            capture_code?: string | null;
+        };
+        /** QuoteUploadOut */
+        QuoteUploadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            purpose: components["schemas"]["QuoteFilePurpose"];
+            status: components["schemas"]["QuoteUploadStatus"];
+            /** Error Code */
+            error_code: string | null;
+            /** Is Live */
+            is_live: boolean;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /**
+         * QuoteUploadStatus
+         * @enum {string}
+         */
+        QuoteUploadStatus: "UPLOADING" | "PROCESSING" | "READY" | "FAILED" | "REMOVED";
+        /**
+         * QuoteUploadTicket
+         * @description PUT each missing part, `part_bytes` of the file (the last is shorter), then complete.
+         */
+        QuoteUploadTicket: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["QuoteUploadStatus"];
+            /** Part Bytes */
+            part_bytes: number;
+            /** Missing Parts */
+            missing_parts: components["schemas"]["UploadPart"][];
+        };
+        /**
          * RepairCategory
          * @description Same values as core-api's AssetCategory.
          * @enum {string}
@@ -475,6 +704,13 @@ export interface components {
             typical_mrp_min_inr: number;
             /** Typical Mrp Max Inr */
             typical_mrp_max_inr: number;
+        };
+        /** UploadPart */
+        UploadPart: {
+            /** Number */
+            number: number;
+            /** Upload Url */
+            upload_url: string;
         };
         /** WorkerPresignUpload */
         WorkerPresignUpload: {
@@ -653,6 +889,291 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresignDownloadOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_capture_code_media_quote_upload__device_key__capture_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureCodeOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_quote_uploads_media_quote_upload__device_key__files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteUploadOut"][];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_quote_upload_media_quote_upload__device_key__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteUploadCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteUploadTicket"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quote_upload_ticket_media_quote_upload__device_key__files__upload_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteUploadTicket"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_quote_upload_media_quote_upload__device_key__files__upload_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    complete_quote_upload_media_quote_upload__device_key__files__upload_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteUploadTicket"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quote_files_media_quote_checks__quote_check_id__files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteFilesOut"];
                 };
             };
             /** @description Validation error */
@@ -906,6 +1427,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_notifications_read_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_my_files_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: unknown;
+                        }[];
+                    };
                 };
             };
             /** @description Validation error */

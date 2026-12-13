@@ -15,6 +15,7 @@ from homecare_shared.events import (
     EscrowFundedEvent,
     EscrowRefundedEvent,
     EscrowReleasedEvent,
+    QuoteCheckEvent,
 )
 
 Json = dict[str, Any]
@@ -39,6 +40,13 @@ class World:
             "warranty": None,
         }
         self.expiring: list[Json] = []
+        self.quote_id = str(uuid4())
+        self.reviewer = CurrentUser(user_id=uuid4(), role="reviewer", phone="+910000000005")
+        self.quote: Json = {
+            "appliance": "Voltas 1.5 ton split AC", "home_nickname": "Nest", "status": "UPLOADED",
+            "result": None, "homeowner": self.contact(self.owner),
+            "reviewers": [self.contact(self.reviewer), self.contact(self.worker)],
+        }
         self.provider = SimulatedWhatsAppProvider()
         self.ctx: Json = {
             "engine": client.app.state.engine,  # type: ignore[attr-defined]
@@ -58,6 +66,8 @@ class World:
             offset = int(request.url.params["offset"])
             limit = int(request.url.params["limit"])
             return httpx.Response(200, json=self.expiring[offset : offset + limit])
+        if request.url.path == f"/internal/quote-checks/{self.quote_id}/notification-context":
+            return httpx.Response(200, json=self.quote)
         assert request.url.path == f"/internal/jobs/{self.job_id}/notification-context"
         return httpx.Response(200, json=self.job)
 
@@ -69,6 +79,10 @@ class World:
 
         assert self.client.portal is not None
         self.client.portal.call(call)
+
+    def run_for_quote(self, task: Any) -> None:
+        assert self.client.portal is not None
+        self.client.portal.call(task, self.ctx, "req-1", self.quote_id)
 
     def check_warranties(self) -> None:
         assert self.client.portal is not None
@@ -154,6 +168,62 @@ def test_who_sees_notifications(world: World) -> None:
     assert world.client.get("/notifications").status_code == 401
 
 
+def test_reviewers_hear_of_a_new_quote(world: World) -> None:
+    world.run_for_quote(worker.tell_reviewers_of_quote)
+    world.run_for_quote(worker.tell_reviewers_of_quote)
+    for reviewer in (world.reviewer, world.worker):
+        [message] = world.inbox(reviewer)
+        assert message["template_name"] == "quote_waiting"
+        assert message["payload_json"]["link"] == f"http://web.test/reviews/{world.quote_id}"
+        assert "Nest" not in str(message["payload_json"])
+
+
+def test_no_message_for_a_quote_already_taken(world: World) -> None:
+    world.quote["status"] = "IN_REVIEW"
+    world.run_for_quote(worker.tell_reviewers_of_quote)
+    assert world.inbox(world.reviewer) == []
+
+
+def test_family_hears_of_the_verdict_and_reads_it(world: World) -> None:
+    world.quote |= {"status": "VERDICT_READY", "result": "OVERPRICED"}
+    world.run_for_quote(worker.tell_family_of_verdict)
+    world.run_for_quote(worker.tell_family_of_verdict)
+    [message] = world.inbox(world.owner)
+    assert (message["template_name"], message["read_at"]) == ("quote_verdict", None)
+    assert message["payload_json"]["verdict"] == "OVERPRICED"
+
+    def unread(user: CurrentUser) -> int:
+        headers = {"Authorization": f"Bearer {create_access_token(user)}"}
+        return world.client.get("/notifications", headers=headers).json()["unread"]
+
+    def read(user: CurrentUser) -> None:
+        headers = {"Authorization": f"Bearer {create_access_token(user)}"}
+        assert world.client.post("/notifications/read", headers=headers).status_code == 204
+
+    read(world.worker)
+    assert unread(world.owner) == 1
+    read(world.owner)
+    assert unread(world.owner) == 0
+    assert world.inbox(world.owner)[0]["read_at"]
+    assert world.client.post("/notifications/read").status_code == 401
+
+
+async def test_quote_events_become_tasks() -> None:
+    jobs: list[tuple[Any, ...]] = []
+
+    class Queue:
+        async def enqueue_job(self, *args: Any, _job_id: str) -> None:
+            jobs.append(args)
+
+    for kind, task in (
+        ("quote.sent", "tell_reviewers_of_quote"),
+        ("quote.verdict_ready", "tell_family_of_verdict"),
+    ):
+        event = QuoteCheckEvent(event_type=kind, quote_check_id=uuid4())  # type: ignore[arg-type]
+        await worker.enqueue_for_quote(Queue(), event)  # type: ignore[arg-type]
+        assert jobs[-1] == (task, event.request_id, str(event.quote_check_id))
+
+
 async def test_events_become_tasks() -> None:
     class Queue:
         def __init__(self) -> None:
@@ -186,6 +256,7 @@ async def test_events_become_tasks() -> None:
 def test_tasks_are_registered_by_name() -> None:
     assert {f.name for f in worker.WorkerSettings.functions} == {
         "send_worker_proof_link", "send_warranty_certificate", "send_payout_receipt",
+        "process_quote_upload", "tell_reviewers_of_quote", "tell_family_of_verdict",
     }
 
 

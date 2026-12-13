@@ -6,6 +6,7 @@ import { AssetHealthPill, assetName, CATEGORY } from "@/components/asset";
 import { EmptyState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import { useLanguage, useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 import type { Asset, HomeDetail } from "@/types/api";
 import { AddAsset } from "./add-asset";
@@ -18,6 +19,7 @@ interface RoomsTabProps {
 }
 
 export function RoomsTab({ home, highlightedId }: RoomsTabProps) {
+  const t = useText();
   const [adding, setAdding] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [tagged, setTagged] = useState<Asset | null>(null);
@@ -38,18 +40,20 @@ export function RoomsTab({ home, highlightedId }: RoomsTabProps) {
     <>
       {home.rooms.length === 0 && home.assets.length === 0 ? (
         <EmptyState
-          title="Start with one appliance"
-          action={<Button onClick={() => addTo(null)}>Add an appliance</Button>}
+          title={t("Start with one appliance", "एक उपकरण से शुरू करें")}
+          action={<Button onClick={() => addTo(null)}>{t("Add an appliance", "उपकरण जोड़ें")}</Button>}
         >
-          Pick the one that breaks most often. A photo of its sticker fills in the details, and
-          every repair from now on is filed against it.
+          {t(
+            "Pick the one that breaks most often. A photo of its sticker fills in the details, and every repair from now on is filed against it.",
+            "वह चुनें जो सबसे ज़्यादा ख़राब होता है। स्टिकर की फ़ोटो से जानकारी भर जाएगी, और आगे की हर मरम्मत उसी में दर्ज होगी।",
+          )}
         </EmptyState>
       ) : (
         <>
           <div className="mb-8 flex justify-end">
             <Button variant="outline" onClick={() => addTo(null)}>
               <Plus />
-              Add appliance
+              {t("Add appliance", "उपकरण जोड़ें")}
             </Button>
           </div>
           <div className="grid items-start gap-x-5 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
@@ -71,14 +75,14 @@ export function RoomsTab({ home, highlightedId }: RoomsTabProps) {
                       className="flex min-h-24 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-input text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
                     >
                       <Plus className="size-4" />
-                      Add an appliance here
+                      {t("Add an appliance here", "यहाँ उपकरण जोड़ें")}
                     </button>
                   </li>
                 )}
               </RoomSection>
             ))}
             {unplaced.length > 0 && (
-              <RoomSection name="No room chosen" count={unplaced.length}>
+              <RoomSection name={t("No room chosen", "कमरा नहीं चुना")} count={unplaced.length}>
                 {unplaced.map((asset) => (
                   <AssetCard
                     key={asset.id}
@@ -127,6 +131,8 @@ interface AssetCardProps {
 }
 
 function AssetCard({ asset, highlighted, onShowTag }: AssetCardProps) {
+  const t = useText();
+  const [language] = useLanguage();
   const card = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (highlighted) card.current?.scrollIntoView({ block: "center" });
@@ -145,26 +151,29 @@ function AssetCard({ asset, highlighted, onShowTag }: AssetCardProps) {
         <span className="flex size-11 items-center justify-center rounded-lg bg-secondary">
           <Icon className="size-[22px]" />
         </span>
-        <AssetHealthPill status={asset.health_status} />
+        <AssetHealthPill status={asset.health_status} language={language} />
       </div>
-      <h3 className="mt-4 text-base wrap-anywhere">{assetName(asset)}</h3>
+      <h3 className="mt-4 text-base wrap-anywhere">{assetName(asset, language)}</h3>
       <p className="figure mt-1 text-[13px] wrap-anywhere text-muted-foreground">
-        {asset.model_number ?? "No model recorded"}
+        {asset.model_number ?? t("No model recorded", "मॉडल दर्ज नहीं")}
       </p>
       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
         <p className="text-sm text-muted-foreground">
           {asset.last_serviced_at
-            ? `Serviced ${formatDate(asset.last_serviced_at)}`
-            : "No service recorded"}
+            ? t(
+                `Serviced ${formatDate(asset.last_serviced_at)}`,
+                `सर्विस ${formatDate(asset.last_serviced_at)}`,
+              )
+            : t("No service recorded", "सर्विस दर्ज नहीं")}
         </p>
         <button
           type="button"
           onClick={onShowTag}
-          aria-label={`QR tag for ${assetName(asset)}`}
+          aria-label={t(`QR tag for ${assetName(asset)}`, `${assetName(asset, "hi")} का QR टैग`)}
           className="-my-2 -mr-2 inline-flex shrink-0 items-center gap-1.5 rounded-md p-2 text-sm font-medium transition-colors hover:bg-secondary"
         >
           <QrCode className="size-4" />
-          QR Tag
+          {t("QR Tag", "QR टैग")}
         </button>
       </div>
     </li>

@@ -10,6 +10,7 @@ DEV_USERS = (
     CurrentUser(user_id=UUID(int=2), role="technician", phone="+910000000002"),
     CurrentUser(user_id=UUID(int=3), role="admin", phone="+910000000003"),
     CurrentUser(user_id=UUID(int=4), role="tenant", phone="+910000000004"),
+    CurrentUser(user_id=UUID(int=5), role="reviewer", phone="+910000000005"),
 )
 
 

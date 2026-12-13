@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 from app.models.home import AssetCategory
 from app.tokens import new_secret_token
+from homecare_shared.crypto import EncryptedText
 from homecare_shared.db import enum_type, utcnow
 
 
@@ -77,8 +78,12 @@ class JobProof(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     job_id: Mapped[UUID] = mapped_column(ForeignKey("jobs.id"), unique=True)
     submitted_by_worker_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
-    external_worker_name: Mapped[str | None] = mapped_column(String(120))
-    external_worker_phone: Mapped[str | None] = mapped_column(String(20))
+    external_worker_name: Mapped[str | None] = mapped_column(
+        EncryptedText("job_proofs.external_worker_name")
+    )
+    external_worker_phone: Mapped[str | None] = mapped_column(
+        EncryptedText("job_proofs.external_worker_phone")
+    )
     before_photo_keys: Mapped[list[str]] = mapped_column(JSONB)
     part_photo_keys: Mapped[list[str]] = mapped_column(JSONB)
     after_photo_keys: Mapped[list[str]] = mapped_column(JSONB)

@@ -7,22 +7,27 @@ import { EmptyState, ListSkeleton, LoadError, PageHeading } from "@/components/p
 import { Button } from "@/components/ui/button";
 import { formatDate, formatInr } from "@/lib/format";
 import { jobsQuery } from "@/lib/queries";
+import { useText } from "@/lib/use-language";
 import type { Job } from "@/types/api";
 
 export default function JobsPage() {
+  const t = useText();
   const jobs = useInfiniteQuery(jobsQuery);
   const items = jobs.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <>
-      <PageHeading title="Repairs" />
+      <PageHeading title={t("Repairs", "मरम्मत")} />
       {jobs.isPending ? (
         <ListSkeleton rows={4} />
       ) : jobs.isError && items.length === 0 ? (
         <LoadError error={jobs.error} onRetry={() => void jobs.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState title="No repairs yet">
-          Every repair is listed here with its price, photos and warranty.
+        <EmptyState title={t("No repairs yet", "अभी कोई मरम्मत नहीं")}>
+          {t(
+            "Every repair is listed here with its price, photos and warranty.",
+            "हर मरम्मत कीमत, फ़ोटो और वारंटी के साथ यहाँ दिखती है।",
+          )}
         </EmptyState>
       ) : (
         <>
@@ -38,7 +43,7 @@ export default function JobsPage() {
               disabled={jobs.isFetchingNextPage}
               onClick={() => void jobs.fetchNextPage()}
             >
-              {jobs.isFetchingNextPage ? "Loading" : "Show more"}
+              {jobs.isFetchingNextPage ? t("Loading", "लोड हो रहा है") : t("Show more", "और दिखाएँ")}
             </Button>
           )}
         </>
@@ -68,6 +73,7 @@ function JobRow({ job }: { job: Job }) {
 }
 
 function Price({ job }: { job: Job }) {
+  const t = useText();
   if (job.final_amount_inr !== null) {
     return <p className="figure shrink-0 text-[15px]">{formatInr(job.final_amount_inr)}</p>;
   }
@@ -77,7 +83,7 @@ function Price({ job }: { job: Job }) {
       <span className="figure block">
         {formatInr(job.estimated_min_inr)}–{formatInr(job.estimated_max_inr)}
       </span>
-      estimate
+      {t("estimate", "अनुमान")}
     </p>
   );
 }

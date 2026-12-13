@@ -18,7 +18,7 @@ from homecare_shared.exceptions import internal_error_response
 REQUEST_ID_HEADER = "X-Request-ID"
 _VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
 # Magic-link tokens are credentials, so they must not reach the logs.
-_SECRET_PATH = re.compile(r"(/worker-link/)[^/]+")
+_SECRET_PATH = re.compile(r"(/(?:worker-link|quote-link|quote-upload)/)[^/]+")
 _STANDARD_ATTRS = frozenset(vars(logging.makeLogRecord({}))) | {
     "message", "asctime", "taskName", "color_message",
 }

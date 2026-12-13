@@ -5,7 +5,7 @@ x-service-env: &service-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   REDIS_URL: redis://redis:6379/0
   JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
-  JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-3600}
+  JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
   INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?copy .env.example to .env}
 
 x-data-deps: &data-deps
@@ -99,7 +99,13 @@ services:
     environment: &core-env
       <<: *service-env
       DATABASE_URL: ${CORE_DATABASE_URL:-postgresql+asyncpg://core_svc:${CORE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?copy it from .env.example}
       ESCROW_SERVICE_URL: http://escrow-service:8002
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      PAYMENTS_SIMULATED: ${PAYMENTS_SIMULATED:-true}
     depends_on:
       <<: *data-deps
     healthcheck:
@@ -149,6 +155,7 @@ services:
     environment: &ai-env
       <<: *service-env
       DATABASE_URL: ${AI_DATABASE_URL:-postgresql+asyncpg://ai_svc:${AI_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?copy it from .env.example}
       CORE_API_URL: http://core-api:8001
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -237,6 +244,8 @@ services:
         condition: service_healthy
       core-event-worker:
         condition: service_started
+      ai-arq-worker:
+        condition: service_healthy
 
   # Started only by the make test targets; the database lives in memory.
   postgres-test:

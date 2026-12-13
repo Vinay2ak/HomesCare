@@ -14,6 +14,7 @@ interface AuthState {
   accessToken: string | null;
   signIn: (session: TokenResponse) => void;
   signOut: () => void;
+  setUser: (user: User) => void;
   setStatus: (status: "restoring" | "unreachable") => void;
 }
 
@@ -24,5 +25,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
   signIn: ({ access_token, user }) =>
     set({ status: "authenticated", accessToken: access_token, user }),
   signOut: () => set({ status: "anonymous", accessToken: null, user: null }),
+  setUser: (user) => set({ user }),
   setStatus: (status) => set({ status }),
 }));

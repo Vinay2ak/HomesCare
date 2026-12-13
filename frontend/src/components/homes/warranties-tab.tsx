@@ -14,9 +14,11 @@ import { core } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { homeWarrantiesQuery } from "@/lib/queries";
 import { timeLeft, useNow } from "@/lib/time-left";
+import { useText } from "@/lib/use-language";
 import type { HomeWarranty } from "@/types/api";
 
 export function WarrantiesTab({ homeId }: { homeId: string }) {
+  const t = useText();
   const now = useNow();
   const warranties = useQuery(homeWarrantiesQuery(homeId));
   const [claiming, setClaiming] = useState<HomeWarranty | null>(null);
@@ -36,9 +38,11 @@ export function WarrantiesTab({ homeId }: { homeId: string }) {
   return (
     <>
       {active.length === 0 ? (
-        <EmptyState title="No active warranties">
-          When you approve a repair, its warranty appears here with the days you have left to use
-          it.
+        <EmptyState title={t("No active warranties", "कोई चालू वारंटी नहीं")}>
+          {t(
+            "When you approve a repair, its warranty appears here with the days you have left to use it.",
+            "मरम्मत मंज़ूर करने पर उसकी वारंटी बचे हुए दिनों के साथ यहाँ दिखेगी।",
+          )}
         </EmptyState>
       ) : (
         <ul className="grid gap-5 md:grid-cols-2">
@@ -55,7 +59,7 @@ export function WarrantiesTab({ homeId }: { homeId: string }) {
 
       {past.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-lg">Past warranties</h2>
+          <h2 className="text-lg">{t("Past warranties", "पुरानी वारंटी")}</h2>
           <ul className="mt-3.5 divide-y rounded-xl border bg-card">
             {past.map((warranty) => (
               <li key={warranty.id} className="flex items-baseline justify-between gap-4 px-5 py-4">
@@ -67,8 +71,11 @@ export function WarrantiesTab({ homeId }: { homeId: string }) {
                 </div>
                 <p className="shrink-0 text-sm text-muted-foreground">
                   {warranty.status === "CLAIMED"
-                    ? "Claimed"
-                    : `Ended ${formatDate(warranty.expires_at)}`}
+                    ? t("Claimed", "इस्तेमाल हुई")
+                    : t(
+                        `Ended ${formatDate(warranty.expires_at)}`,
+                        `${formatDate(warranty.expires_at)} को ख़त्म`,
+                      )}
                 </p>
               </li>
             ))}
@@ -79,8 +86,11 @@ export function WarrantiesTab({ homeId }: { homeId: string }) {
       <Modal
         open={claiming !== null}
         onOpenChange={(open) => !open && setClaiming(null)}
-        title="Claim this warranty?"
-        description="Claim it if the same fault has come back. A warranty can be claimed once, and this can't be undone."
+        title={t("Claim this warranty?", "यह वारंटी इस्तेमाल करें?")}
+        description={t(
+          "Claim it if the same fault has come back. A warranty can be claimed once, and this can't be undone.",
+          "वही ख़राबी फिर आ गई हो तभी इस्तेमाल करें। वारंटी एक ही बार इस्तेमाल होती है, और यह वापस नहीं हो सकता।",
+        )}
       >
         {claiming && <ClaimForm warranty={claiming} onDone={() => setClaiming(null)} />}
       </Modal>
@@ -95,6 +105,7 @@ interface ShieldCardProps {
 }
 
 function ShieldCard({ warranty, now, onClaim }: ShieldCardProps) {
+  const t = useText();
   const left = timeLeft(warranty.expires_at, now);
   const remaining = Math.max(0, Date.parse(warranty.expires_at) - now);
   const share = remaining / (Date.parse(warranty.expires_at) - Date.parse(warranty.starts_at));
@@ -104,9 +115,11 @@ function ShieldCard({ warranty, now, onClaim }: ShieldCardProps) {
       <div className="flex items-center justify-between gap-4 bg-forest px-5 py-3.5 text-white">
         <p className="flex items-center gap-2 text-sm font-medium">
           <ShieldCheck className="size-5" />
-          Warranty Shield
+          {t("Warranty Shield", "वारंटी शील्ड")}
         </p>
-        <p className="text-sm">{warranty.duration_days} days</p>
+        <p className="text-sm">
+          {warranty.duration_days} {t("days", "दिन")}
+        </p>
       </div>
       <div className="p-5">
         <div className="flex items-start gap-3">
@@ -116,7 +129,7 @@ function ShieldCard({ warranty, now, onClaim }: ShieldCardProps) {
         <p className="mt-6">
           <span className="figure text-[40px] leading-none font-medium">{left?.amount ?? 0}</span>{" "}
           <span className="text-[15px] text-muted-foreground">
-            {left?.unit ?? "days"} remaining
+            {left && t(left.unit)} {t("remaining", "बाकी")}
           </span>
         </p>
         <span aria-hidden className="mt-4 block h-1 overflow-hidden rounded-full bg-secondary">
@@ -126,16 +139,19 @@ function ShieldCard({ warranty, now, onClaim }: ShieldCardProps) {
           />
         </span>
         <p className="mt-2.5 text-sm text-muted-foreground">
-          Covered until {formatDate(warranty.expires_at)}
+          {t(
+            `Covered until ${formatDate(warranty.expires_at)}`,
+            `${formatDate(warranty.expires_at)} तक`,
+          )}
         </p>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-dashed border-input px-5 py-4">
         <div>
-          <p className="text-xs text-muted-foreground">Certificate</p>
+          <p className="text-xs text-muted-foreground">{t("Certificate", "सर्टिफ़िकेट")}</p>
           <p className="figure mt-0.5 text-sm">{warranty.certificate_code}</p>
         </div>
         <Button variant="outline" onClick={onClaim}>
-          Claim Warranty
+          {t("Claim Warranty", "वारंटी इस्तेमाल करें")}
         </Button>
       </div>
     </li>
@@ -143,12 +159,18 @@ function ShieldCard({ warranty, now, onClaim }: ShieldCardProps) {
 }
 
 function ClaimForm({ warranty, onDone }: { warranty: HomeWarranty; onDone: () => void }) {
+  const t = useText();
   const queryClient = useQueryClient();
   const claim = useMutation({
     mutationFn: () =>
       core.post("/warranties/{warranty_id}/claim", { path: { warranty_id: warranty.id } }),
     onSuccess: () => {
-      toast.success(`Warranty ${warranty.certificate_code} claimed`);
+      toast.success(
+        t(
+          `Warranty ${warranty.certificate_code} claimed`,
+          `वारंटी ${warranty.certificate_code} इस्तेमाल हुई`,
+        ),
+      );
       onDone();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["homes"] }),
@@ -162,7 +184,7 @@ function ClaimForm({ warranty, onDone }: { warranty: HomeWarranty; onDone: () =>
           href={`/jobs/${warranty.job_id}`}
           className="mt-3 inline-block text-sm font-medium underline underline-offset-4"
         >
-          See the original repair
+          {t("See the original repair", "पहले वाली मरम्मत देखें")}
         </Link>
       </div>
       <FormError error={claim.error} />
@@ -171,7 +193,7 @@ function ClaimForm({ warranty, onDone }: { warranty: HomeWarranty; onDone: () =>
         aria-disabled={claim.isPending}
         onClick={() => !claim.isPending && claim.mutate()}
       >
-        {claim.isPending ? "Claiming…" : "Claim Warranty"}
+        {claim.isPending ? t("Claiming…", "दर्ज हो रहा है…") : t("Claim Warranty", "वारंटी इस्तेमाल करें")}
       </Button>
     </div>
   );

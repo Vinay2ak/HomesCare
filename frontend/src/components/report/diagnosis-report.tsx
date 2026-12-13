@@ -4,6 +4,7 @@ import { Check, HardHat, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatInrBand } from "@/lib/format";
+import { useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 import type { Diagnosis } from "@/types/api";
 
@@ -11,31 +12,35 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 const section = "border-t px-5 py-6 sm:px-8 sm:py-7";
 
 export function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
+  const t = useText();
   const { confidence_score, estimated_cost_band_inr: band, expected_spare_parts } = diagnosis;
   const causes = [...diagnosis.likely_causes].sort((a, b) => b.probability - a.probability);
   return (
-    <article aria-label="Scam Shield report" className="rounded-2xl border bg-card">
+    <article
+      aria-label={t("Scam Shield report", "स्कैम शील्ड रिपोर्ट")}
+      className="rounded-2xl border bg-card"
+    >
       <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
         <p className="flex items-center gap-2 text-[15px] font-medium">
           <ShieldCheck className="size-5" />
-          Scam Shield report
+          {t("Scam Shield report", "स्कैम शील्ड रिपोर्ट")}
         </p>
         {diagnosis.model_used === "mock" && (
           <p className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
-            Sample data
+            {t("Sample data", "नमूना")}
           </p>
         )}
       </header>
 
       <section className={section}>
         <h2 className="font-sans text-sm font-normal tracking-normal text-muted-foreground">
-          Fair cost, parts and labour
+          {t("Fair cost, parts and labour", "सही ख़र्च, पार्ट्स और मज़दूरी")}
         </h2>
         <p className="figure mt-2 text-[30px] leading-none font-medium sm:text-[42px]">
           {formatInrBand(band.min_inr, band.max_inr)}
         </p>
         <div className="mt-6 flex items-center gap-3 text-sm text-muted-foreground">
-          <span id="confidence">Confidence</span>
+          <span id="confidence">{t("Confidence", "भरोसा")}</span>
           <span
             role="meter"
             aria-labelledby="confidence"
@@ -59,18 +64,20 @@ export function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
           <HardHat className="mt-0.5 size-5 shrink-0 text-terracotta" />
           <div>
             <h2 className="font-sans text-[15px] font-medium tracking-normal">
-              Have a technician look at it first
+              {t("Have a technician look at it first", "पहले टेक्नीशियन को दिखाएँ")}
             </h2>
             <p className="mt-1 text-[15px] leading-6 text-muted-foreground">
-              Photos can&apos;t settle this one. Don&apos;t open the unit yourself, and agree the
-              price only after the inspection.
+              {t(
+                "Photos can't settle this one. Don't open the unit yourself, and agree the price only after the inspection.",
+                "फ़ोटो से यह तय नहीं हो सकता। ख़ुद न खोलें, और कीमत जाँच के बाद ही तय करें।",
+              )}
             </p>
           </div>
         </section>
       )}
 
       <section className={section}>
-        <h2 className="text-lg">Likely causes</h2>
+        <h2 className="text-lg">{t("Likely causes", "संभावित कारण")}</h2>
         <ol className="mt-5 grid gap-6">
           {causes.map(({ cause, explanation, probability }) => (
             <li key={cause}>
@@ -92,12 +99,14 @@ export function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
 
       {expected_spare_parts.length > 0 && (
         <section className={section}>
-          <h2 className="text-lg">Spare parts and their usual price</h2>
+          <h2 className="text-lg">
+            {t("Spare parts and their usual price", "स्पेयर पार्ट्स और उनकी आम कीमत")}
+          </h2>
           <table className="mt-3 w-full text-left text-[15px]">
             <thead className="text-sm text-muted-foreground">
               <tr>
-                <th className="py-2 font-normal">Part</th>
-                <th className="py-2 pl-4 text-right font-normal">Typical MRP</th>
+                <th className="py-2 font-normal">{t("Part", "पार्ट")}</th>
+                <th className="py-2 pl-4 text-right font-normal">{t("Typical MRP", "आम MRP")}</th>
               </tr>
             </thead>
             <tbody>
@@ -112,14 +121,19 @@ export function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
             </tbody>
           </table>
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
-            The MRP is printed on the box. Ask to see it before the part is fitted.
+            {t(
+              "The MRP is printed on the box. Ask to see it before the part is fitted.",
+              "MRP डिब्बे पर छपी होती है। पार्ट लगने से पहले देखने को माँगें।",
+            )}
           </p>
         </section>
       )}
 
       <section className={section}>
-        <h2 className="text-lg">Ask your technician</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Tick them off while they are with you.</p>
+        <h2 className="text-lg">{t("Ask your technician", "टेक्नीशियन से पूछें")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("Tick them off while they are with you.", "जब वे आपके साथ हों, पूछते हुए टिक करें।")}
+        </p>
         <ul className="mt-4 grid gap-1">
           {diagnosis.questions_to_ask_technician.map((question) => (
             <Question key={question}>{question}</Question>
@@ -160,11 +174,12 @@ function Question({ children }: { children: string }) {
 
 /** The report's outline, while the photos are being looked at. */
 export function DiagnosisSkeleton() {
+  const t = useText();
   return (
     <div role="status" className="rounded-2xl border bg-card">
       <p className="flex items-center gap-2 px-5 py-4 text-[15px] font-medium sm:px-8">
         <ShieldCheck className="size-5" />
-        Looking at your photos…
+        {t("Looking at your photos…", "आपकी फ़ोटो देखी जा रही हैं…")}
       </p>
       <div className={section}>
         <Skeleton className="h-4 w-44" />

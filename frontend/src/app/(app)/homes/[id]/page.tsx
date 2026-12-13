@@ -15,15 +15,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isMissing } from "@/lib/api-client";
 import { homeQuery } from "@/lib/queries";
 import { sharePassport } from "@/lib/share";
+import { useLanguage, useText } from "@/lib/use-language";
 import type { HomeDetail } from "@/types/api";
 
 const TABS = [
-  { value: "rooms", label: "Rooms & Assets" },
-  { value: "timeline", label: "Service Timeline" },
-  { value: "warranties", label: "Warranties" },
+  { value: "rooms", label: { en: "Rooms & Assets", hi: "कमरे और उपकरण" } },
+  { value: "timeline", label: { en: "Service Timeline", hi: "सर्विस का इतिहास" } },
+  { value: "warranties", label: { en: "Warranties", hi: "वारंटी" } },
 ];
 
 export default function HomePassportPage() {
+  const t = useText();
   const { id } = useParams<{ id: string }>();
   const search = useSearchParams();
   const home = useQuery(homeQuery(id));
@@ -32,15 +34,18 @@ export default function HomePassportPage() {
 
   if (isMissing(home.error)) {
     return (
-      <NotFound title="We can't find this home">
-        It may belong to another account, or the link may be incomplete.
+      <NotFound title={t("We can't find this home", "यह घर नहीं मिला")}>
+        {t(
+          "It may belong to another account, or the link may be incomplete.",
+          "हो सकता है यह किसी और खाते का हो, या लिंक अधूरा हो।",
+        )}
       </NotFound>
     );
   }
 
   return (
     <>
-      <BackLink href="/dashboard">Dashboard</BackLink>
+      <BackLink href="/dashboard">{t("Dashboard", "घर का पेज")}</BackLink>
       {home.isPending ? (
         <HeaderSkeleton />
       ) : home.isError ? (
@@ -54,7 +59,7 @@ export default function HomePassportPage() {
             onValueChange={(value) => window.history.replaceState(null, "", `?tab=${value}`)}
           >
             <Tabs.List
-              aria-label="Home passport"
+              aria-label={t("Home passport", "होम पासपोर्ट")}
               className="-mx-5 mb-8 flex gap-6 overflow-x-auto border-b px-5 [scrollbar-width:none] md:mx-0 md:gap-8 md:px-0"
             >
               {TABS.map(({ value, label }) => (
@@ -63,7 +68,7 @@ export default function HomePassportPage() {
                   value={value}
                   className="-mb-px shrink-0 border-b-2 border-transparent py-3 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:rounded-t-md focus-visible:bg-secondary focus-visible:text-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground"
                 >
-                  {label}
+                  {t(label)}
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
@@ -84,6 +89,8 @@ export default function HomePassportPage() {
 }
 
 function HomeHeader({ home }: { home: HomeDetail }) {
+  const t = useText();
+  const [language] = useLanguage();
   return (
     <header className="mb-6 flex items-center justify-between gap-5 md:mb-8">
       <div className="min-w-0">
@@ -97,15 +104,15 @@ function HomeHeader({ home }: { home: HomeDetail }) {
         </p>
         <div className="mt-4 flex flex-wrap gap-2.5">
           <Button asChild>
-            <Link href={`/homes/${home.id}/report`}>Report an issue</Link>
+            <Link href={`/homes/${home.id}/report`}>{t("Report an issue", "ख़राबी बताएँ")}</Link>
           </Button>
           <Button variant="outline" onClick={() => void sharePassport(home.public_passport_slug)}>
             <Share2 />
-            Share passport
+            {t("Share passport", "पासपोर्ट शेयर करें")}
           </Button>
         </div>
       </div>
-      <HealthRing score={home.home_health_score} />
+      <HealthRing score={home.home_health_score} language={language} />
     </header>
   );
 }

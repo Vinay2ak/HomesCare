@@ -12,6 +12,7 @@ import {
 import { ChevronsLeftRight } from "lucide-react";
 import Image from "next/image";
 import { type PointerEvent, useRef, useState } from "react";
+import { useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 
 interface BeforeAfterSliderProps {
@@ -42,6 +43,7 @@ export function BeforeAfterSlider({
   priority,
   unoptimized,
 }: BeforeAfterSliderProps) {
+  const t = useText();
   const position = useMotionValue(50);
   const [percent, setPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
@@ -108,22 +110,22 @@ export function BeforeAfterSlider({
       <Image
         {...picture}
         src={after}
-        alt={`${subject}, after the repair`}
+        alt={t(`${subject}, after the repair`, `${subject}, मरम्मत के बाद`)}
         className="object-cover"
       />
       <motion.div className="absolute inset-0" style={{ clipPath }}>
         <Image
           {...picture}
           src={before}
-          alt={`${subject}, before the repair`}
+          alt={t(`${subject}, before the repair`, `${subject}, मरम्मत से पहले`)}
           className="object-cover"
         />
       </motion.div>
       <motion.span aria-hidden style={{ opacity: beforeOpacity }} className={cn(pill, "left-3")}>
-        Before
+        {t("Before", "पहले")}
       </motion.span>
       <motion.span aria-hidden style={{ opacity: afterOpacity }} className={cn(pill, "right-3")}>
-        After
+        {t("After", "बाद में")}
       </motion.span>
       <motion.div
         aria-hidden
@@ -149,8 +151,11 @@ export function BeforeAfterSlider({
           position.stop();
           position.set(Number(event.target.value));
         }}
-        aria-label={`Compare ${subject} before and after`}
-        aria-valuetext={`${percent}% before, ${100 - percent}% after`}
+        aria-label={t(`Compare ${subject} before and after`, `${subject}: पहले और बाद की तुलना`)}
+        aria-valuetext={t(
+          `${percent}% before, ${100 - percent}% after`,
+          `${percent}% पहले, ${100 - percent}% बाद`,
+        )}
         className="pointer-events-none absolute inset-0 size-full opacity-0"
       />
     </div>

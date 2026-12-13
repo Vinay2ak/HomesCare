@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, FileText, X } from "lucide-react";
 import Image from "next/image";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
+import { useText } from "@/lib/use-language";
 import { useReturnFocus } from "@/lib/use-return-focus";
 
 export interface ProofFile {
@@ -16,6 +17,7 @@ export const isPhoto = (key: string) => /\.(jpg|png|webp)$/.test(key);
 
 /** Thumbnails that open large. Anything that is not a photo opens in a new tab. */
 export function PhotoStrip({ files }: { files: ProofFile[] }) {
+  const t = useText();
   const photos = files.filter(({ key }) => isPhoto(key));
   const [open, setOpen] = useState<number | null>(null);
   const tile =
@@ -41,7 +43,7 @@ export function PhotoStrip({ files }: { files: ProofFile[] }) {
                   />
                 </span>
                 <span className="mt-1.5 block">
-                  <span className="sr-only">Open photo: </span>
+                  <span className="sr-only">{t("Open photo:", "फ़ोटो खोलें:")} </span>
                   {label}
                 </span>
               </button>
@@ -68,6 +70,7 @@ interface LightboxProps {
 }
 
 function Lightbox({ photos, index, onChange }: LightboxProps) {
+  const t = useText();
   const returnFocus = useReturnFocus();
   const photo = index === null ? undefined : photos[index];
   const step = (by: number) =>
@@ -90,7 +93,7 @@ function Lightbox({ photos, index, onChange }: LightboxProps) {
             <Dialog.Title className="font-sans text-[15px] font-medium tracking-normal">
               {photo?.label}
             </Dialog.Title>
-            <Dialog.Close aria-label="Close" className={`${control} -mr-2`}>
+            <Dialog.Close aria-label={t("Close", "बंद करें")} className={`${control} -mr-2`}>
               <X className="size-5" />
             </Dialog.Close>
           </div>
@@ -113,7 +116,7 @@ function Lightbox({ photos, index, onChange }: LightboxProps) {
               <>
                 <button
                   type="button"
-                  aria-label="Previous photo"
+                  aria-label={t("Previous photo", "पिछली फ़ोटो")}
                   onClick={() => step(-1)}
                   className={control}
                 >
@@ -124,7 +127,7 @@ function Lightbox({ photos, index, onChange }: LightboxProps) {
                 </span>
                 <button
                   type="button"
-                  aria-label="Next photo"
+                  aria-label={t("Next photo", "अगली फ़ोटो")}
                   onClick={() => step(1)}
                   className={control}
                 >

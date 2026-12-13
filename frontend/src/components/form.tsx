@@ -1,6 +1,9 @@
+"use client";
+
 import { ChevronDown } from "lucide-react";
 import { useId } from "react";
 import { errorMessage } from "@/lib/api-client";
+import { useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 
 // 16px text: iOS zooms the page when a smaller field is focused.
@@ -84,6 +87,7 @@ export function TextAreaField({
 /** Whole rupees. */
 export function MoneyField({
   label,
+  optional,
   hint,
   className,
   ...input
@@ -91,7 +95,7 @@ export function MoneyField({
   const id = useId();
   return (
     <div className={cn("min-w-0", className)}>
-      <FieldLabel id={id} label={label} />
+      <FieldLabel id={id} label={label} optional={optional} />
       <div className="relative">
         <span
           aria-hidden
@@ -101,7 +105,7 @@ export function MoneyField({
         </span>
         <input
           id={id}
-          required
+          required={!optional}
           inputMode="numeric"
           autoComplete="off"
           maxLength={8}
@@ -120,10 +124,13 @@ export function MoneyField({
 }
 
 function FieldLabel({ id, label, optional }: { id: string; label: string; optional?: boolean }) {
+  const t = useText();
   return (
     <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
       {label}
-      {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+      {optional && (
+        <span className="font-normal text-muted-foreground"> {t("(optional)", "(ज़रूरी नहीं)")}</span>
+      )}
     </label>
   );
 }

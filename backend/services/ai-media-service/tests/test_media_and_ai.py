@@ -14,9 +14,9 @@ from pydantic import ValidationError
 
 from app.config import Settings, get_settings
 from app.models import RepairCategory
+from app.services.gemini import GeminiVisionService
 from app.services.mock_results import ASSET_LABEL, DIAGNOSES, INVOICE
 from app.services.storage import MAX_UPLOAD_BYTES
-from app.services.vision import GeminiVisionService
 from homecare_shared.auth import CurrentUser, create_access_token
 from homecare_shared.exceptions import ConflictError
 

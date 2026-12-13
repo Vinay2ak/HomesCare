@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from homecare_shared.crypto import EncryptedJson, EncryptedText
 from homecare_shared.db import enum_type, utcnow
 
 
@@ -91,12 +92,17 @@ class NotificationLog(Base):
     # Identifies the message, so that a repeated event does not send it twice.
     dedupe_key: Mapped[str] = mapped_column(String(120), unique=True)
     recipient_id: Mapped[UUID] = mapped_column(index=True)
-    recipient_phone: Mapped[str] = mapped_column(String(20))
+    recipient_phone: Mapped[str] = mapped_column(EncryptedText("notification_logs.recipient_phone"))
     channel: Mapped[NotificationChannel] = mapped_column(enum_type(NotificationChannel, "channel"))
     template_name: Mapped[str] = mapped_column(String(80))
-    payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # Holds names, and links that open something.
+    payload_json: Mapped[dict[str, Any]] = mapped_column(
+        EncryptedJson("notification_logs.payload_json")
+    )
     status: Mapped[NotificationStatus] = mapped_column(
         enum_type(NotificationStatus, "status"), default=NotificationStatus.QUEUED
     )
     provider_message_id: Mapped[str | None] = mapped_column(String(128))
+    # When the recipient saw it in the app.
+    read_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

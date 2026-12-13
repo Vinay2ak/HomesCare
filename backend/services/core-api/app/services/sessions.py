@@ -25,11 +25,13 @@ def _key(token: str) -> str:
 def _cookie_options() -> dict[str, object]:
     settings = get_settings()
     return {
-        # As the browser sees it, through the gateway.
+        # As the browser sees it, through the web app and the gateway.
         "path": f"/api/{settings.db_schema}/auth",
         "httponly": True,
-        "samesite": "lax",
-        "secure": settings.environment not in ("development", "test"),
+        # The web app passes the login calls on from its own address, so this never has to
+        # leave with a request from another site.
+        "samesite": "strict",
+        "secure": settings.web_base_url.startswith("https://"),
     }
 
 

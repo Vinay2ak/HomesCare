@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "format": "prettier --write src",
+    "format": "prettier --write src e2e *.ts",
+    "format:check": "prettier --check src e2e *.ts",
+    "test:e2e": "playwright test",
     "gen:types": "openapi-typescript ../backend/docs/openapi/core.json -o src/types/generated/core.d.ts && openapi-typescript ../backend/docs/openapi/escrow.json -o src/types/generated/escrow.d.ts && openapi-typescript ../backend/docs/openapi/ai.json -o src/types/generated/ai.d.ts"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

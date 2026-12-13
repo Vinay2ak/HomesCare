@@ -7,6 +7,7 @@ import { assetName } from "@/components/asset";
 import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui/button";
 import { SITE_URL } from "@/lib/site";
+import { useLanguage, useText } from "@/lib/use-language";
 import type { Asset } from "@/types/api";
 
 interface QrTagProps {
@@ -16,12 +17,16 @@ interface QrTagProps {
 }
 
 export function QrTag({ asset, homeName, onClose }: QrTagProps) {
+  const t = useText();
   return (
     <Modal
       open={asset !== null}
       onOpenChange={(open) => !open && onClose()}
-      title="QR tag"
-      description="Stick it on the appliance. Scanning it opens this record for you. Nobody else can see it."
+      title={t("QR tag", "QR टैग")}
+      description={t(
+        "Stick it on the appliance. Scanning it opens this record for you. Nobody else can see it.",
+        "इसे उपकरण पर चिपकाएँ। स्कैन करने पर आपके लिए यह रिकॉर्ड खुलेगा। कोई और इसे नहीं देख सकता।",
+      )}
     >
       {asset && <Tag asset={asset} homeName={homeName} />}
     </Modal>
@@ -29,6 +34,8 @@ export function QrTag({ asset, homeName, onClose }: QrTagProps) {
 }
 
 function Tag({ asset, homeName }: { asset: Asset; homeName: string }) {
+  const t = useText();
+  const [language] = useLanguage();
   const code = useRef<SVGSVGElement>(null);
   return (
     <>
@@ -40,11 +47,11 @@ function Tag({ asset, homeName }: { asset: Asset; homeName: string }) {
           level="M"
           marginSize={0}
           fgColor="#1C1917"
-          title={`QR code for ${assetName(asset)}`}
+          title={t(`QR code for ${assetName(asset)}`, `${assetName(asset, "hi")} का QR कोड`)}
           className="shrink-0"
         />
         <div className="min-w-0">
-          <p className="font-medium wrap-anywhere">{assetName(asset)}</p>
+          <p className="font-medium wrap-anywhere">{assetName(asset, language)}</p>
           {asset.model_number && (
             <p className="figure mt-1 text-[13px] wrap-anywhere text-muted-foreground">
               {asset.model_number}
@@ -58,11 +65,16 @@ function Tag({ asset, homeName }: { asset: Asset; homeName: string }) {
         className="mt-5 w-full"
         onClick={() =>
           code.current &&
-          printTag(code.current, [assetName(asset), asset.model_number, homeName, "HomeCare OS"])
+          printTag(code.current, [
+            assetName(asset, language),
+            asset.model_number,
+            homeName,
+            "HomeCare OS",
+          ])
         }
       >
         <Printer />
-        Print tag
+        {t("Print tag", "टैग प्रिंट करें")}
       </Button>
     </>
   );

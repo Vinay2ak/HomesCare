@@ -43,8 +43,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-jakarta), var(--font-inter), sans-serif;
+  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-inter), var(--font-devanagari), sans-serif;
   /* By name, because --font-jetbrains includes an Arial fallback that would supply
      the rupee sign, which JetBrains Mono lacks. */
   --font-mono: "JetBrains Mono", "Inter", ui-monospace, monospace;
@@ -104,6 +104,13 @@
   h3,
   .font-heading {
     word-spacing: 0.08em;
+  }
+  /* Tight spacing breaks the line that joins Hindi letters, and its vowel signs need height. */
+  html:lang(hi) :is(h1, h2, h3, .font-heading, .figure) {
+    letter-spacing: normal;
+  }
+  html:lang(hi) :is(h1, h2, h3) {
+    line-height: 1.35;
   }
   /* Every lucide icon, whatever the component that renders it. */
   .lucide {

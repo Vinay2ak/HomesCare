@@ -6,3 +6,6 @@ node_modules/
 __pycache__/
 .venv/
 .render-prod.env
+test-results/
+playwright-report/
+*.tsbuildinfo

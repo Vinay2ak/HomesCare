@@ -1,11 +1,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.deps import AuthUser, Session
 from app.models import NotificationLog, NotificationStatus
 from app.schemas import NotificationOut, NotificationPage
+from homecare_shared.db import utcnow
 
 router = APIRouter(tags=["notifications"])
 
@@ -33,9 +34,26 @@ async def list_notifications(
         .limit(limit)
         .offset(offset)
     )
+    unread = await session.scalar(
+        select(func.count())
+        .select_from(NotificationLog)
+        .where(NotificationLog.recipient_id == user.user_id, NotificationLog.read_at.is_(None))
+    )
     return NotificationPage(
         items=[NotificationOut.model_validate(log) for log in logs],
+        unread=unread or 0,
         total=total or 0,
         limit=limit,
         offset=offset,
     )
+
+
+@router.post("/notifications/read", status_code=204)
+async def mark_notifications_read(user: AuthUser, session: Session) -> None:
+    """Marks all of your own messages as seen."""
+    await session.execute(
+        update(NotificationLog)
+        .where(NotificationLog.recipient_id == user.user_id, NotificationLog.read_at.is_(None))
+        .values(read_at=utcnow())
+    )
+    await session.commit()

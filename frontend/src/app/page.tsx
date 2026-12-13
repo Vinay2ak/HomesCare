@@ -99,6 +99,12 @@ export default function LandingPage() {
           <Brand />
           <nav aria-label="Footer" className="flex flex-col gap-4 sm:flex-row sm:gap-8">
             <SectionLinks />
+            <Link
+              href="/privacy"
+              className="rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Privacy and complaints
+            </Link>
           </nav>
         </div>
       </footer>

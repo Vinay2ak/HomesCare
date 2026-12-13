@@ -5,6 +5,7 @@ import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api-client";
 import { PHOTO_TYPES } from "@/lib/upload";
+import { useText } from "@/lib/use-language";
 import type { Photo, PhotoUploads } from "@/lib/use-photo-uploads";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ interface PhotoUploaderProps {
 }
 
 export function PhotoUploader({ label, optional, hint, uploads }: PhotoUploaderProps) {
+  const t = useText();
   const library = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const [isOver, setIsOver] = useState(false);
@@ -45,7 +47,12 @@ export function PhotoUploader({ label, optional, hint, uploads }: PhotoUploaderP
     >
       <legend className="mb-1.5 text-sm font-medium">
         {label}
-        {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+        {optional && (
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            {t("(optional)", "(ज़रूरी नहीं)")}
+          </span>
+        )}
       </legend>
       <input
         ref={library}
@@ -53,7 +60,7 @@ export function PhotoUploader({ label, optional, hint, uploads }: PhotoUploaderP
         accept={PHOTO_TYPES}
         multiple
         onChange={pick}
-        aria-label={`${label}: choose photos`}
+        aria-label={`${label}: ${t("choose photos", "फ़ोटो चुनें")}`}
         className="hidden"
       />
       <input
@@ -62,7 +69,7 @@ export function PhotoUploader({ label, optional, hint, uploads }: PhotoUploaderP
         accept="image/*"
         capture="environment"
         onChange={pick}
-        aria-label={`${label}: take a photo`}
+        aria-label={`${label}: ${t("take a photo", "फ़ोटो लें")}`}
         className="hidden"
       />
 
@@ -90,17 +97,19 @@ export function PhotoUploader({ label, optional, hint, uploads }: PhotoUploaderP
               onClick={() => camera.current?.click()}
             >
               <Camera />
-              Take photo
+              {t("Take photo", "फ़ोटो लें")}
             </Button>
             <Button type="button" variant="outline" onClick={() => library.current?.click()}>
               <ImagePlus />
-              {photos.length > 0 ? "Add more" : "Choose photos"}
+              {photos.length > 0 ? t("Add more", "और जोड़ें") : t("Choose photos", "फ़ोटो चुनें")}
             </Button>
           </div>
           {photos.length === 0 && (
             <p className="text-sm leading-5 text-muted-foreground">
-              <span className="pointer-coarse:hidden">Or drop them here. </span>
-              {hint ?? `Up to ${max}.`}
+              <span className="pointer-coarse:hidden">
+                {t("Or drop them here.", "या यहाँ छोड़ें।")}{" "}
+              </span>
+              {hint ?? t(`Up to ${max}.`, `${max} तक।`)}
             </p>
           )}
         </div>
@@ -116,6 +125,7 @@ interface ThumbnailProps {
 }
 
 function Thumbnail({ photo, number, uploads }: ThumbnailProps) {
+  const t = useText();
   const isUploading = !photo.key && !photo.error;
   return (
     <li className="min-w-0">
@@ -124,13 +134,13 @@ function Thumbnail({ photo, number, uploads }: ThumbnailProps) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={photo.preview}
-          alt={`Photo ${number}`}
+          alt={t(`Photo ${number}`, `फ़ोटो ${number}`)}
           className={cn("size-full object-cover", !photo.key && "opacity-60")}
         />
         <button
           type="button"
           onClick={() => uploads.remove(photo)}
-          aria-label={`Remove photo ${number}`}
+          aria-label={t(`Remove photo ${number}`, `फ़ोटो ${number} हटाएँ`)}
           className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-full border bg-card"
         >
           <X className="size-4" />
@@ -142,13 +152,13 @@ function Thumbnail({ photo, number, uploads }: ThumbnailProps) {
             className="absolute inset-x-1 bottom-1 flex h-8 items-center justify-center gap-1.5 rounded-md bg-card text-xs font-medium"
           >
             <RotateCw className="size-3.5" />
-            Retry
+            {t("Retry", "फिर भेजें")}
           </button>
         )}
         {isUploading && (
           <span
             role="progressbar"
-            aria-label={`Uploading photo ${number}`}
+            aria-label={t(`Uploading photo ${number}`, `फ़ोटो ${number} जा रही है`)}
             aria-valuenow={Math.round(photo.progress * 100)}
             className="absolute inset-x-0 bottom-0 h-[3px] bg-card"
           >

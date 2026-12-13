@@ -1,0 +1,12 @@
+# Used by .github/workflows/checks.yml: looks for passwords and keys that were committed by mistake.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up values for tests and for the demo data. Real servers refuse dev-only ones."
+regexTarget = "line"
+regexes = [
+  # Printed in RFC 6238 as the example of an authenticator secret.
+  '''GEZDGNBVGY3TQOJQ''',
+  '''test-(jwt|internal|data|only)''', '''dev-only''', '''HOMECAREDEMOONLY''',
+]

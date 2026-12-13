@@ -21,6 +21,7 @@ import { formatDate, formatInr, formatPaise } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { jobEscrowQuery, jobQuery } from "@/lib/queries";
 import { repairSteps } from "@/lib/repair-steps";
+import { useText } from "@/lib/use-language";
 import { useAuthStore } from "@/stores/auth-store";
 import type { EscrowDetail, EscrowStatus, JobDetail, JobStatus } from "@/types/api";
 
@@ -41,6 +42,7 @@ function refreshEvery(job?: JobDetail, detail?: EscrowDetail | null): number | f
 }
 
 export default function JobPage() {
+  const t = useText();
   const { id } = useParams<{ id: string }>();
   const userId = useAuthStore((state) => state.user?.id);
   const client = useQueryClient();
@@ -58,8 +60,11 @@ export default function JobPage() {
 
   if (isMissing(job.error)) {
     return (
-      <NotFound title="We can't find this repair">
-        It may belong to another account, or the link may be incomplete.
+      <NotFound title={t("We can't find this repair", "यह मरम्मत नहीं मिली")}>
+        {t(
+          "It may belong to another account, or the link may be incomplete.",
+          "हो सकता है यह किसी और खाते का हो, या लिंक अधूरा हो।",
+        )}
       </NotFound>
     );
   }
@@ -67,7 +72,7 @@ export default function JobPage() {
   const failed = [job, escrow].find(({ data, isError }) => isError && data === undefined);
   return (
     <>
-      <BackLink href="/jobs">Repairs</BackLink>
+      <BackLink href="/jobs">{t("Repairs", "मरम्मत")}</BackLink>
       {failed?.error ? (
         <LoadError
           error={failed.error}
@@ -92,6 +97,7 @@ interface JobRecordProps {
 }
 
 function JobRecord({ job, detail, userId }: JobRecordProps) {
+  const t = useText();
   const [sheet, setSheet] = useState<"release" | "dispute" | null>(null);
   const [isNew, setIsNew] = useState(false);
 
@@ -122,7 +128,9 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
       </h1>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-muted-foreground">
         <JobStatusLabel status={job.status} source={job.job_source} />
-        <span>Reported {formatDate(job.created_at)}</span>
+        <span>
+          {t("Reported", "बताया गया")} {formatDate(job.created_at)}
+        </span>
       </p>
 
       <div className="mt-6 grid gap-5">
@@ -139,12 +147,12 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
             <ProofSection proof={job.proof} subject={job.title} />
           ) : (
             <p className="rounded-2xl border bg-card p-5 text-[15px] text-muted-foreground sm:p-6">
-              The technician has not added photos yet.
+              {t("The technician has not added photos yet.", "टेक्नीशियन ने अभी फ़ोटो नहीं जोड़ी हैं।")}
             </p>
           )}
           {isWaitingForProof && (
             <section className="rounded-2xl border bg-card p-5 sm:p-6">
-              <h2 className="mb-4 text-lg">Your technician&apos;s link</h2>
+              <h2 className="mb-4 text-lg">{t("Your technician's link", "आपके टेक्नीशियन का लिंक")}</h2>
               <WorkerLink title={job.title} token={job.worker_magic_token} />
             </section>
           )}
@@ -166,10 +174,11 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
             >
               {held ? (
                 <>
-                  Approve Work &amp; Release <span className="figure">{held}</span>
+                  {t("Approve Work & Release", "काम मंज़ूर करें और दें")}{" "}
+                  <span className="figure">{held}</span>
                 </>
               ) : (
-                "Approve repair"
+                t("Approve repair", "मरम्मत मंज़ूर करें")
               )}
             </Button>
             {held && (
@@ -178,7 +187,7 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
                 className="text-muted-foreground"
                 onClick={() => setSheet("dispute")}
               >
-                Report an Issue / Hold Payment
+                {t("Report an Issue / Hold Payment", "शिकायत करें / भुगतान रोकें")}
               </Button>
             )}
           </div>
@@ -188,11 +197,21 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
       <Modal
         open={sheet === "release" && canDecide}
         onOpenChange={close}
-        title={held ? `Release ${held}?` : "Approve this repair?"}
+        title={
+          held
+            ? t(`Release ${held}?`, `${held} दे दें?`)
+            : t("Approve this repair?", "यह मरम्मत मंज़ूर करें?")
+        }
         description={
           held
-            ? "The technician is paid and your 60-day warranty starts. This can't be undone, so check the photos first."
-            : "The repair is added to your home's record and its warranty starts today."
+            ? t(
+                "The technician is paid and your 60-day warranty starts. This can't be undone, so check the photos first.",
+                "टेक्नीशियन को पैसा मिलेगा और आपकी 60 दिन की वारंटी शुरू होगी। यह वापस नहीं हो सकता, इसलिए पहले फ़ोटो देख लें।",
+              )
+            : t(
+                "The repair is added to your home's record and its warranty starts today.",
+                "मरम्मत आपके घर के रिकॉर्ड में जुड़ेगी और वारंटी आज से शुरू होगी।",
+              )
         }
       >
         <ReleaseForm
@@ -209,8 +228,11 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
       <Modal
         open={sheet === "dispute" && canDecide && escrow !== null}
         onOpenChange={close}
-        title="Hold this payment?"
-        description={`${held} stays in escrow while HomeCare looks at what went wrong.`}
+        title={t("Hold this payment?", "यह भुगतान रोकें?")}
+        description={t(
+          `${held} stays in escrow while HomeCare looks at what went wrong.`,
+          `HomeCare के देखने तक ${held} सुरक्षित रखे रहेंगे।`,
+        )}
       >
         {escrow && (
           <DisputeForm
@@ -227,17 +249,21 @@ function JobRecord({ job, detail, userId }: JobRecordProps) {
 }
 
 function Facts({ job, hasEscrow }: { job: JobDetail; hasEscrow: boolean }) {
+  const t = useText();
   return (
     <dl className="divide-y rounded-2xl border bg-card text-[15px]">
-      <Fact label="Problem">{job.description}</Fact>
-      <Fact label="Technician">
+      <Fact label={t("Problem", "ख़राबी")}>{job.description}</Fact>
+      <Fact label={t("Technician", "टेक्नीशियन")}>
         {job.job_source === "PLATFORM_BOOKED"
           ? job.worker_id
-            ? "Platform Verified"
-            : "Not assigned yet"
+            ? t("Platform Verified", "HomeCare का जाँचा हुआ")
+            : t("Not assigned yet", "अभी तय नहीं")
           : job.proof?.external_worker_name
-            ? `${job.proof.external_worker_name}, local technician`
-            : "Local technician"}
+            ? t(
+                `${job.proof.external_worker_name}, local technician`,
+                `${job.proof.external_worker_name}, अपना टेक्नीशियन`,
+              )
+            : t("Local technician", "अपना टेक्नीशियन")}
         {job.proof?.external_worker_phone && (
           <span className="figure block text-sm text-muted-foreground">
             {formatPhone(job.proof.external_worker_phone)}
@@ -245,7 +271,7 @@ function Facts({ job, hasEscrow }: { job: JobDetail; hasEscrow: boolean }) {
         )}
       </Fact>
       {!hasEscrow && job.final_amount_inr !== null && (
-        <Fact label="Final price">
+        <Fact label={t("Final price", "आख़िरी कीमत")}>
           <span className="figure">{formatInr(job.final_amount_inr)}</span>
         </Fact>
       )}
@@ -263,9 +289,10 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 function JobSkeleton() {
+  const t = useText();
   return (
     <div role="status">
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t("Loading", "लोड हो रहा है")}</span>
       <Skeleton className="h-10 w-72 max-w-full" />
       <Skeleton className="mt-3 h-5 w-48" />
       <Skeleton className="mt-6 h-32 rounded-2xl" />

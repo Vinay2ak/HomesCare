@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { Drawer } from "vaul";
+import { useText } from "@/lib/use-language";
 import { useReturnFocus } from "@/lib/use-return-focus";
 
 interface ModalProps {
@@ -21,6 +22,7 @@ const closeButton =
 
 /** A drawer to drag on phones, a dialog on larger screens. */
 export function Modal({ open, onOpenChange, title, description, children }: ModalProps) {
+  const t = useText();
   // Chosen once: switching when a phone is turned would discard a half-filled form.
   const [isDesktop] = useState(() => window.matchMedia("(min-width: 768px)").matches);
   const returnFocus = useReturnFocus();
@@ -48,7 +50,7 @@ export function Modal({ open, onOpenChange, title, description, children }: Moda
                   </Dialog.Description>
                 )}
               </div>
-              <Dialog.Close aria-label="Close" className={closeButton}>
+              <Dialog.Close aria-label={t("Close", "बंद करें")} className={closeButton}>
                 <X className="size-5" />
               </Dialog.Close>
             </div>
@@ -77,7 +79,7 @@ export function Modal({ open, onOpenChange, title, description, children }: Moda
                 </Drawer.Description>
               )}
             </div>
-            <Drawer.Close aria-label="Close" className={closeButton}>
+            <Drawer.Close aria-label={t("Close", "बंद करें")} className={closeButton}>
               <X className="size-5" />
             </Drawer.Close>
           </div>

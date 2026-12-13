@@ -19,7 +19,8 @@ from test_domain import (  # noqa: F401  (home, asset and make_job are fixtures)
     submit,
 )
 
-from app.services.otp import UnconfiguredOtpSender, request_otp, verify_otp
+from app.services.consents import NOTICE_VERSION
+from app.services.otp import UnconfiguredOtpSender, otp_key, request_otp, verify_otp
 from homecare_shared.auth import get_auth_settings
 from homecare_shared.exceptions import UnauthorizedError
 
@@ -48,6 +49,11 @@ def test_sign_up_then_log_in(client: TestClient) -> None:
     assert (first["is_new_user"], first["user"]["role"]) == (True, "homeowner")
     assert ok(client.get("/auth/me", headers=bearer(first))) == first["user"]
     home_body = {"nickname": "x", "address_line": "x", "city": "x"}
+    early = client.post("/homes", json=home_body, headers=bearer(first))
+    assert error(early) == (403, "NOTICE_NOT_ACCEPTED")
+    notice = {"kind": "NOTICE", "notice_version": NOTICE_VERSION, "language": "en"}
+    first["user"] = ok(client.post("/me/consents", json=notice, headers=bearer(first)))
+    assert first["user"]["has_accepted_notice"] and not first["user"]["allows_home_media"]
     ok(client.post("/homes", json=home_body, headers=bearer(first)), 201)
 
     assert error(verify(client, otp)) == (401, "OTP_INVALID")  # Codes work once.
@@ -76,8 +82,8 @@ def test_expired_code(client: TestClient) -> None:
     otp = request_code(client, phone)
     redis = client.app.state.redis  # type: ignore[attr-defined]
     assert client.portal is not None
-    assert 0 < client.portal.call(redis.ttl, f"core:otp:{phone}") <= 300
-    client.portal.call(redis.delete, f"core:otp:{phone}")
+    assert 0 < client.portal.call(redis.ttl, otp_key(phone)) <= 300
+    client.portal.call(redis.delete, otp_key(phone))
     assert error(verify(client, otp, phone)) == (401, "OTP_INVALID")
 
 
@@ -178,7 +184,7 @@ def test_refresh_and_logout(client: TestClient) -> None:
     phone = "+12025550109"
     login = verify(client, request_code(client, phone), phone)
     cookie = login.headers["set-cookie"].lower()
-    assert "httponly" in cookie and "samesite=lax" in cookie and "path=/api/core/auth" in cookie
+    assert "httponly" in cookie and "samesite=strict" in cookie and "path=/api/core/auth" in cookie
     first = login.cookies["hc_refresh"]
 
     def call(action: str, token: str | None) -> httpx.Response:

@@ -231,8 +231,7 @@ def test_worker_cannot_change_once_escrow_exists(
         async with client.app.state.engine.begin() as connection:  # type: ignore[attr-defined]
             await connection.execute(
                 text(
-                    "INSERT INTO users (id, phone, role, created_at) "
-                    "VALUES (:id, '+919999999999', 'technician', now())"
+                    "INSERT INTO users (id, role, created_at) VALUES (:id, 'technician', now())"
                 ),
                 {"id": second},
             )

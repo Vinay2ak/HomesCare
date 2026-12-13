@@ -2,11 +2,12 @@ from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, String
+from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 from app.tokens import new_passport_slug, new_secret_token
+from homecare_shared.crypto import EncryptedText
 from homecare_shared.db import enum_type, utcnow
 
 
@@ -25,6 +26,11 @@ class AssetHealth(StrEnum):
     NEEDS_REPAIR = "NEEDS_REPAIR"
 
 
+class AcType(StrEnum):
+    SPLIT = "SPLIT"
+    WINDOW = "WINDOW"
+
+
 class Home(Base):
     __tablename__ = "homes"
     __table_args__ = (
@@ -33,11 +39,11 @@ class Home(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
-    nickname: Mapped[str] = mapped_column(String(80))
-    address_line: Mapped[str] = mapped_column(String(300))
+    nickname: Mapped[str] = mapped_column(EncryptedText("homes.nickname"))
+    address_line: Mapped[str] = mapped_column(EncryptedText("homes.address_line"))
     city: Mapped[str] = mapped_column(String(80))
-    society_name: Mapped[str | None] = mapped_column(String(120))
-    flat_number: Mapped[str | None] = mapped_column(String(40))
+    society_name: Mapped[str | None] = mapped_column(EncryptedText("homes.society_name"))
+    flat_number: Mapped[str | None] = mapped_column(EncryptedText("homes.flat_number"))
     home_health_score: Mapped[int] = mapped_column(default=85, server_default="85")
     public_passport_slug: Mapped[str] = mapped_column(
         String(32), unique=True, default=new_passport_slug
@@ -74,3 +80,8 @@ class Asset(Base):
         enum_type(AssetHealth, "health_status"), default=AssetHealth.HEALTHY
     )
     last_serviced_at: Mapped[datetime | None]
+    # Only for an AC, and empty until its first quote check.
+    ac_type: Mapped[AcType | None] = mapped_column(enum_type(AcType, "ac_type"))
+    tonnage: Mapped[float | None] = mapped_column(Numeric(2, 1, asdecimal=False))
+    is_inverter: Mapped[bool | None]
+    purchase_year: Mapped[int | None]

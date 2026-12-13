@@ -6,16 +6,13 @@
  * Paths, parameters, bodies and results are checked against the generated
  * OpenAPI types. Failures are thrown as ApiError.
  */
+import { API_ADDRESS, COOKIE_PATHS } from "@/lib/api-address";
+import { errorText } from "@/lib/error-text";
 import { useAuthStore } from "@/stores/auth-store";
 import type { ErrorBody, TokenResponse } from "@/types/api";
 import type { paths as AiPaths } from "@/types/generated/ai";
 import type { paths as CorePaths } from "@/types/generated/core";
 import type { paths as EscrowPaths } from "@/types/generated/escrow";
-
-const BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(
-  /\/$/,
-  "",
-);
 
 export class ApiError extends Error {
   constructor(
@@ -39,9 +36,11 @@ export class ApiError extends Error {
 export const isMissing = (error: unknown) =>
   error instanceof ApiError && (error.status === 404 || error.status === 422);
 
-/** Text that is safe to show for any thrown value. */
+/** Text that is safe to show for any thrown value, in the language of the page. */
 export function errorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
+  return error instanceof ApiError
+    ? errorText(error.errorCode, error.message)
+    : errorText("UNKNOWN", "Something went wrong. Please try again.");
 }
 
 /**
@@ -54,7 +53,7 @@ export function createIdempotencyKey(): string {
 
 // --- Types derived from the OpenAPI paths -----------------------------------
 
-type Method = "get" | "post" | "patch";
+type Method = "get" | "post" | "patch" | "delete";
 type Operation = { responses: object };
 type PathsWith<Paths, M extends Method> = {
   [P in keyof Paths]: Paths[P] extends Record<M, Operation> ? P : never;
@@ -63,7 +62,7 @@ type PathsWith<Paths, M extends Method> = {
 
 type Json<T> = T extends { content: { "application/json": infer Body } } ? Body : undefined;
 type Success<Op> = Op extends { responses: infer R }
-  ? Json<R[Extract<keyof R, 200 | 201 | 204>]>
+  ? Json<R[Extract<keyof R, 200 | 201 | 202 | 204>]>
   : never;
 
 type Params<Op, Kind extends string> = Op extends { parameters: infer P }
@@ -105,6 +104,9 @@ interface RawOptions {
 
 // --- Requests ---------------------------------------------------------------
 
+const needsCookie = (service: string, template: string) =>
+  service === "core" && COOKIE_PATHS.some((name) => template === `/auth/${name}`);
+
 function buildUrl(service: string, template: string, { path = {}, query = {} }: RawOptions) {
   const pathname = template.replace(/\{(\w+)\}/g, (_, name: string) =>
     encodeURIComponent(String(path[name])),
@@ -113,7 +115,8 @@ function buildUrl(service: string, template: string, { path = {}, query = {} }: 
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined && value !== null) search.set(name, String(value));
   }
-  return `${BASE_URL}/api/${service}${pathname}${search.size ? `?${search}` : ""}`;
+  const address = needsCookie(service, template) ? "" : API_ADDRESS;
+  return `${address}/api/${service}${pathname}${search.size ? `?${search}` : ""}`;
 }
 
 async function send(url: string, init: RequestInit): Promise<Response> {
@@ -147,7 +150,7 @@ async function request(
   options: RawOptions = {},
 ): Promise<unknown> {
   const url = buildUrl(service, template, options);
-  // Only these endpoints set or read the refresh cookie.
+  // These work without an access token.
   const isAuth = service === "core" && /^\/auth\/(?!me$)/.test(template);
 
   const attempt = (token: string | null) => {
@@ -159,7 +162,7 @@ async function request(
       method: method.toUpperCase(),
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      credentials: isAuth ? "include" : "omit",
+      credentials: needsCookie(service, template) ? "same-origin" : "omit",
       signal: options.signal,
     });
   };
@@ -212,7 +215,12 @@ function createClient<Paths>(service: string) {
       request(service, name, path, options as RawOptions | undefined) as Promise<
         Success<Paths[P][M & keyof Paths[P]]>
       >;
-  return { get: method("get"), post: method("post"), patch: method("patch") };
+  return {
+    get: method("get"),
+    post: method("post"),
+    patch: method("patch"),
+    delete: method("delete"),
+  };
 }
 
 export const core = createClient<CorePaths>("core");

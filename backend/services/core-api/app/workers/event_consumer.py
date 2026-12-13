@@ -68,7 +68,6 @@ async def handle_event(engine: AsyncEngine, event: EscrowEvent) -> None:
 
 async def main() -> None:
     settings = get_settings()
-    configure_logging("core-event-worker", settings.log_level)
     engine = create_engine(settings.database_url.get_secret_value(), settings.db_schema)
     redis = create_redis(settings.redis_url.get_secret_value())
 
@@ -90,4 +89,5 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    configure_logging("core-event-worker", get_settings().log_level)
     asyncio.run(main())

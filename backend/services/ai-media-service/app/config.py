@@ -3,10 +3,11 @@ from typing import Self
 
 from pydantic import Field, SecretStr, model_validator
 
+from homecare_shared.crypto import CryptoSettings
 from homecare_shared.settings import ServiceSettings
 
 
-class Settings(ServiceSettings):
+class Settings(ServiceSettings, CryptoSettings):
     service_name: str = "ai-media-service"
     db_schema: str = "ai"
     core_api_url: str

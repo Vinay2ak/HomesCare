@@ -21,28 +21,34 @@ import {
   isComplete,
   type IssueSummary,
 } from "@/lib/issue";
+import type { Text } from "@/lib/language";
 import { diagnosisQuery, homeQuery } from "@/lib/queries";
 import { uploadPhoto } from "@/lib/upload";
+import { useText } from "@/lib/use-language";
 import { usePhotoUploads } from "@/lib/use-photo-uploads";
 import type { HomeDetail, Job } from "@/types/api";
 
 const MAX_PHOTOS = 5;
 
 export default function ReportPage() {
+  const t = useText();
   const { id } = useParams<{ id: string }>();
   const isLocal = useSearchParams().get("log") === "local";
   const home = useQuery(homeQuery(id));
 
   if (isMissing(home.error)) {
     return (
-      <NotFound title="We can't find this home">
-        It may belong to another account, or the link may be incomplete.
+      <NotFound title={t("We can't find this home", "यह घर नहीं मिला")}>
+        {t(
+          "It may belong to another account, or the link may be incomplete.",
+          "हो सकता है यह किसी और खाते का हो, या लिंक अधूरा हो।",
+        )}
       </NotFound>
     );
   }
   return (
     <div className="mx-auto max-w-2xl">
-      <BackLink href={`/homes/${id}`}>{home.data?.nickname ?? "Home"}</BackLink>
+      <BackLink href={`/homes/${id}`}>{home.data?.nickname ?? t("Home", "घर")}</BackLink>
       {home.isPending ? (
         <ListSkeleton rows={4} />
       ) : home.isError ? (
@@ -58,19 +64,34 @@ export default function ReportPage() {
 
 type Step = "capture" | "report" | "fix" | "linked";
 
-const HEADINGS: Record<Step, { title: string; text: string }> = {
+const HEADINGS: Record<Step, { title: Text; text: Text }> = {
   capture: {
-    title: "What's wrong?",
-    text: "Show us the problem. You'll know the likely cause and a fair price before anyone visits.",
+    title: { en: "What's wrong?", hi: "क्या ख़राब है?" },
+    text: {
+      en: "Show us the problem. You'll know the likely cause and a fair price before anyone visits.",
+      hi: "हमें ख़राबी दिखाएँ। किसी के आने से पहले ही संभावित कारण और सही कीमत पता चल जाएगी।",
+    },
   },
   report: {
-    title: "Before you call anyone",
-    text: "Keep this open when you talk to a technician.",
+    title: { en: "Before you call anyone", hi: "किसी को बुलाने से पहले" },
+    text: {
+      en: "Keep this open when you talk to a technician.",
+      hi: "टेक्नीशियन से बात करते समय इसे खुला रखें।",
+    },
   },
-  fix: { title: "How do you want to fix it?", text: "Either way, it goes on your home's record." },
+  fix: {
+    title: { en: "How do you want to fix it?", hi: "आप इसे कैसे ठीक कराना चाहते हैं?" },
+    text: {
+      en: "Either way, it goes on your home's record.",
+      hi: "दोनों तरीक़ों में यह आपके घर के रिकॉर्ड में जुड़ेगा।",
+    },
+  },
   linked: {
-    title: "Send this to your technician",
-    text: "They add before and after photos from their phone. You'll see them here to approve.",
+    title: { en: "Send this to your technician", hi: "यह अपने टेक्नीशियन को भेजें" },
+    text: {
+      en: "They add before and after photos from their phone. You'll see them here to approve.",
+      hi: "वे अपने फ़ोन से पहले और बाद की फ़ोटो जोड़ेंगे। आप यहाँ देखकर मंज़ूर करेंगे।",
+    },
   },
 };
 
@@ -79,6 +100,7 @@ const HEADINGS: Record<Step, { title: string; text: string }> = {
  * back button steps back and a reload keeps a report that was already made.
  */
 function ReportIssue({ home }: { home: HomeDetail }) {
+  const t = useText();
   const router = useRouter();
   const queryClient = useQueryClient();
   const search = useSearchParams();
@@ -145,7 +167,7 @@ function ReportIssue({ home }: { home: HomeDetail }) {
           issue={issue}
           onChange={setIssue}
           uploads={uploads}
-          submitLabel="Check this problem"
+          submitLabel={t("Check this problem", "यह ख़राबी जाँचें")}
           onSubmit={() => isComplete(issue) && diagnose.mutate(issue)}
           onSkip={() => goTo("?step=fix")}
         />
@@ -159,10 +181,10 @@ function ReportIssue({ home }: { home: HomeDetail }) {
             <DiagnosisReport diagnosis={saved.data} />
             <div className="mt-6 grid gap-3">
               <Button size="lg" onClick={() => goTo(`?diagnosis=${diagnosisId}&step=fix`)}>
-                Choose how to fix it
+                {t("Choose how to fix it", "ठीक कैसे कराना है चुनें")}
               </Button>
               <Button asChild variant="ghost">
-                <Link href={`/homes/${home.id}`}>Not now</Link>
+                <Link href={`/homes/${home.id}`}>{t("Not now", "अभी नहीं")}</Link>
               </Button>
             </div>
           </>
@@ -182,7 +204,7 @@ function ReportIssue({ home }: { home: HomeDetail }) {
                   goTo("?");
                 }}
               >
-                Change the details
+                {t("Change the details", "जानकारी बदलें")}
               </Button>
               {isComplete(issue) && (
                 <Button
@@ -192,7 +214,7 @@ function ReportIssue({ home }: { home: HomeDetail }) {
                     goTo("?step=fix");
                   }}
                 >
-                  Continue without the check
+                  {t("Continue without the check", "बिना जाँच के आगे बढ़ें")}
                 </Button>
               )}
             </div>
@@ -204,7 +226,9 @@ function ReportIssue({ home }: { home: HomeDetail }) {
           homeId={home.id}
           issue={summary}
           onBooked={(job) => {
-            toast.success("Booked. Your payment is held in escrow.");
+            toast.success(
+              t("Booked. Your payment is held in escrow.", "बुक हो गया। आपका पैसा सुरक्षित रखा है।"),
+            );
             // Replaced, so that going back cannot book the same repair again.
             router.replace(`/jobs/${job.id}`);
           }}
@@ -219,6 +243,7 @@ function ReportIssue({ home }: { home: HomeDetail }) {
 
 /** For a technician who is already chosen: no photos, no AI check, just the link. */
 function LogLocalRepair({ home }: { home: HomeDetail }) {
+  const t = useText();
   const [issue, setIssue] = useState<Issue>(EMPTY_ISSUE);
   const [job, setJob] = useState<Job | null>(null);
   const create = useCreateLocalJob(home.id, setJob);
@@ -234,15 +259,22 @@ function LogLocalRepair({ home }: { home: HomeDetail }) {
       step="capture"
       isShort
       heading={{
-        title: "Log a local repair",
-        text: "Say what is being fixed and get a link for your technician's photos.",
+        title: { en: "Log a local repair", hi: "अपनी मरम्मत दर्ज करें" },
+        text: {
+          en: "Say what is being fixed and get a link for your technician's photos.",
+          hi: "बताएँ क्या ठीक हो रहा है और टेक्नीशियन की फ़ोटो के लिए लिंक लें।",
+        },
       }}
     >
       <CaptureStep
         home={home}
         issue={issue}
         onChange={setIssue}
-        submitLabel={create.isPending ? "Creating link…" : "Get the technician's link"}
+        submitLabel={
+          create.isPending
+            ? t("Creating link…", "लिंक बन रहा है…")
+            : t("Get the technician's link", "टेक्नीशियन का लिंक लें")
+        }
         isPending={create.isPending}
         error={create.error}
         onSubmit={() =>
@@ -260,13 +292,14 @@ function LogLocalRepair({ home }: { home: HomeDetail }) {
 }
 
 function Linked({ job }: { job: Job }) {
+  const t = useText();
   return (
     <div className="rounded-2xl border bg-card p-5 sm:p-8">
       <h2 className="mb-5 text-lg wrap-anywhere">{job.title}</h2>
       <WorkerLink title={job.title} token={job.worker_magic_token} />
       <Button asChild variant="ghost" className="mt-4 w-full">
         <Link href={`/jobs/${job.id}`} replace>
-          Go to the repair
+          {t("Go to the repair", "मरम्मत पर जाएँ")}
         </Link>
       </Button>
     </div>
@@ -275,7 +308,7 @@ function Linked({ job }: { job: Job }) {
 
 interface StepFrameProps {
   step: Step;
-  heading?: { title: string; text: string };
+  heading?: { title: Text; text: Text };
   /** Without the three numbered steps. */
   isShort?: boolean;
   children: React.ReactNode;
@@ -284,6 +317,7 @@ interface StepFrameProps {
 const NUMBERS: Record<Step, number> = { capture: 1, report: 2, fix: 3, linked: 3 };
 
 function StepFrame({ step, heading = HEADINGS[step], isShort, children }: StepFrameProps) {
+  const t = useText();
   const title = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
 
@@ -310,7 +344,7 @@ function StepFrame({ step, heading = HEADINGS[step], isShort, children }: StepFr
         {!isShort && (
           <p className="figure mb-2 text-[13px] text-muted-foreground">
             {NUMBERS[step]}/3
-            <span className="sr-only"> steps</span>
+            <span className="sr-only"> {t("steps", "चरण")}</span>
           </p>
         )}
         <h1
@@ -318,9 +352,9 @@ function StepFrame({ step, heading = HEADINGS[step], isShort, children }: StepFr
           tabIndex={-1}
           className="text-[28px] leading-9 outline-none md:text-[32px] md:leading-10"
         >
-          {heading.title}
+          {t(heading.title)}
         </h1>
-        <p className="mt-2 mb-8 text-[15px] leading-6 text-muted-foreground">{heading.text}</p>
+        <p className="mt-2 mb-8 text-[15px] leading-6 text-muted-foreground">{t(heading.text)}</p>
         {children}
       </motion.div>
     </AnimatePresence>

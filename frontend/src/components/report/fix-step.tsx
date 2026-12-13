@@ -11,6 +11,7 @@ import { core, createIdempotencyKey, escrow } from "@/lib/api-client";
 import { formatInr, formatInrBand } from "@/lib/format";
 import { type IssueSummary, titleFrom } from "@/lib/issue";
 import { refreshRepairs, workersQuery } from "@/lib/queries";
+import { useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 import type { Job, Worker } from "@/types/api";
 
@@ -24,13 +25,17 @@ interface FixStepProps {
 }
 
 export function FixStep({ homeId, issue, onBooked, onLinked }: FixStepProps) {
+  const t = useText();
   const [choice, setChoice] = useState<Choice | null>(null);
   return (
     <div className="grid gap-4">
       <Option
         icon={<LockKeyhole />}
-        title="Book with escrow protection"
-        text="A verified technician does the work. Your money is held and only paid out when you approve the before and after photos."
+        title={t("Book with escrow protection", "पैसा सुरक्षित रखकर बुक करें")}
+        text={t(
+          "A verified technician does the work. Your money is held and only paid out when you approve the before and after photos.",
+          "जाँचा हुआ टेक्नीशियन काम करता है। आपका पैसा सुरक्षित रहता है और पहले-बाद की फ़ोटो मंज़ूर करने पर ही दिया जाता है।",
+        )}
         isOpen={choice === "escrow"}
         onOpen={() => setChoice("escrow")}
       >
@@ -38,8 +43,11 @@ export function FixStep({ homeId, issue, onBooked, onLinked }: FixStepProps) {
       </Option>
       <Option
         icon={<UserRound />}
-        title="Use my own or society technician"
-        text="You pay them as usual. They add photos from a link on their phone, and the repair is saved to your Home Passport."
+        title={t("Use my own or society technician", "अपना या सोसाइटी का टेक्नीशियन")}
+        text={t(
+          "You pay them as usual. They add photos from a link on their phone, and the repair is saved to your Home Passport.",
+          "पैसे हमेशा की तरह आप दें। वे अपने फ़ोन पर लिंक से फ़ोटो जोड़ते हैं, और मरम्मत होम पासपोर्ट में सेव होती है।",
+        )}
         isOpen={choice === "own"}
         onOpen={() => setChoice("own")}
       >
@@ -115,6 +123,7 @@ interface Booking {
 }
 
 function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked">) {
+  const t = useText();
   const queryClient = useQueryClient();
   // No technician lists "other" as a skill, so show them all.
   const workers = useQuery(workersQuery(issue.category === "OTHER" ? null : issue.category));
@@ -172,8 +181,11 @@ function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked
     if (!isValid || (hasBand && (rupees < band.min_inr || rupees > band.max_inr))) {
       setProblem(
         hasBand
-          ? `Enter an amount within the fair cost of ${formatInrBand(band.min_inr, band.max_inr)}.`
-          : "Enter the amount in whole rupees.",
+          ? t(
+              `Enter an amount within the fair cost of ${formatInrBand(band.min_inr, band.max_inr)}.`,
+              `सही दायरे ${formatInrBand(band.min_inr, band.max_inr)} के अंदर रकम भरें।`,
+            )
+          : t("Enter the amount in whole rupees.", "रकम पूरे रुपयों में भरें।"),
       );
       return;
     }
@@ -184,7 +196,7 @@ function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked
   if (workers.isPending) {
     return (
       <div role="status" className="grid gap-3">
-        <span className="sr-only">Loading technicians</span>
+        <span className="sr-only">{t("Loading technicians", "टेक्नीशियन लोड हो रहे हैं")}</span>
         <Skeleton className="h-[72px] rounded-xl" />
         <Skeleton className="h-[72px] rounded-xl" />
       </div>
@@ -196,7 +208,10 @@ function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked
   if (!worker) {
     return (
       <p className="text-[15px] leading-6 text-muted-foreground">
-        No verified technician covers this yet. You can still use your own and keep the record.
+        {t(
+          "No verified technician covers this yet. You can still use your own and keep the record.",
+          "इसके लिए अभी कोई जाँचा हुआ टेक्नीशियन नहीं है। आप अपना टेक्नीशियन रखकर भी रिकॉर्ड बना सकते हैं।",
+        )}
       </p>
     );
   }
@@ -206,7 +221,7 @@ function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked
   return (
     <form onSubmit={submit} noValidate className="grid gap-6">
       <fieldset disabled={isStarted} className="min-w-0">
-        <legend className="mb-2 text-sm font-medium">Technician</legend>
+        <legend className="mb-2 text-sm font-medium">{t("Technician", "टेक्नीशियन")}</legend>
         <div className="grid gap-2.5">
           {workers.data.items.map((item) => (
             <WorkerOption
@@ -219,11 +234,17 @@ function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked
         </div>
       </fieldset>
       <MoneyField
-        label="Amount to hold"
+        label={t("Amount to hold", "सुरक्षित रखने की रकम")}
         hint={
           hasBand
-            ? `Fair cost is ${formatInrBand(band.min_inr, band.max_inr)}. This is what the technician gets, less fees, when you approve.`
-            : "This is what the technician gets, less fees, when you approve."
+            ? t(
+                `Fair cost is ${formatInrBand(band.min_inr, band.max_inr)}. This is what the technician gets, less fees, when you approve.`,
+                `सही ख़र्च ${formatInrBand(band.min_inr, band.max_inr)} है। मंज़ूर करने पर फ़ीस काटकर यही रकम टेक्नीशियन को मिलती है।`,
+              )
+            : t(
+                "This is what the technician gets, less fees, when you approve.",
+                "मंज़ूर करने पर फ़ीस काटकर यही रकम टेक्नीशियन को मिलती है।",
+              )
         }
         disabled={isStarted}
         value={amount}
@@ -239,13 +260,19 @@ function EscrowBooking({ homeId, issue, onBooked }: Omit<FixStepProps, "onLinked
         <FormError error={book.error} />
         <Button type="submit" size="lg" aria-disabled={book.isPending}>
           {book.isPending
-            ? "Booking…"
+            ? t("Booking…", "बुक हो रहा है…")
             : book.isError
-              ? "Try again"
-              : `Hold ${amount ? formatInr(Number(amount)) : "payment"} and book`}
+              ? t("Try again", "फिर कोशिश करें")
+              : t(
+                  `Hold ${amount ? formatInr(Number(amount)) : "payment"} and book`,
+                  `${amount ? formatInr(Number(amount)) : "रकम"} सुरक्षित रखकर बुक करें`,
+                )}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
-          Payments are simulated for now. No real money moves.
+          {t(
+            "Payments are simulated for now. No real money moves.",
+            "भुगतान अभी सिर्फ़ टेस्ट के लिए हैं। असली पैसा नहीं कटता।",
+          )}
         </p>
       </div>
     </form>
@@ -259,6 +286,7 @@ interface WorkerOptionProps {
 }
 
 function WorkerOption({ worker, isChosen, onChoose }: WorkerOptionProps) {
+  const t = useText();
   return (
     <label
       className={cn(
@@ -275,21 +303,28 @@ function WorkerOption({ worker, isChosen, onChoose }: WorkerOptionProps) {
       />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-[15px] font-medium">
-          <span className="truncate">{worker.full_name ?? "Technician"}</span>
-          <BadgeCheck aria-label="Verified" className="size-4 shrink-0 text-forest" />
+          <span className="truncate">{worker.full_name ?? t("Technician", "टेक्नीशियन")}</span>
+          <BadgeCheck
+            aria-label={t("Verified", "जाँचा हुआ")}
+            className="size-4 shrink-0 text-forest"
+          />
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">
           <span className="figure">{worker.completed_jobs_count}</span>{" "}
-          {worker.completed_jobs_count === 1 ? "repair" : "repairs"} on HomeCare
+          {worker.completed_jobs_count === 1
+            ? t("repair on HomeCare", "मरम्मत HomeCare पर")
+            : t("repairs on HomeCare", "मरम्मत HomeCare पर")}
         </span>
       </span>
       {worker.rating_average !== null && (
         <span className="shrink-0 text-right text-sm">
           <span className="flex items-center justify-end gap-1">
-            <Star aria-label="Rating" className="size-4" />
+            <Star aria-label={t("Rating", "रेटिंग")} className="size-4" />
             <span className="figure text-[15px]">{worker.rating_average.toFixed(1)}</span>
           </span>
-          <span className="text-muted-foreground">{worker.rating_count} ratings</span>
+          <span className="text-muted-foreground">
+            {worker.rating_count} {t("ratings", "रेटिंग")}
+          </span>
         </span>
       )}
     </label>
@@ -297,6 +332,7 @@ function WorkerOption({ worker, isChosen, onChoose }: WorkerOptionProps) {
 }
 
 function OwnTechnician({ homeId, issue, onLinked }: Omit<FixStepProps, "onBooked">) {
+  const t = useText();
   const create = useCreateLocalJob(homeId, onLinked);
   return (
     <div className="grid gap-3">
@@ -306,7 +342,9 @@ function OwnTechnician({ homeId, issue, onLinked }: Omit<FixStepProps, "onBooked
         aria-disabled={create.isPending}
         onClick={() => !create.isPending && create.mutate(issue)}
       >
-        {create.isPending ? "Creating link…" : "Get a link for my technician"}
+        {create.isPending
+          ? t("Creating link…", "लिंक बन रहा है…")
+          : t("Get a link for my technician", "मेरे टेक्नीशियन के लिए लिंक लें")}
       </Button>
     </div>
   );

@@ -8,12 +8,15 @@ from redis.asyncio import Redis
 
 from homecare_shared.events import (
     ESCROW_STREAM,
+    QUOTE_EVENT_ADAPTER,
+    QUOTE_STREAM,
     EscrowDisputedEvent,
     EscrowEvent,
     EscrowFundedEvent,
     EscrowRefundedEvent,
     EscrowReleasedEvent,
     EventConsumer,
+    QuoteCheckEvent,
     publish_event,
 )
 
@@ -111,3 +114,18 @@ async def test_unparseable_event_is_dead_lettered(redis: Redis) -> None:
     await consumer.run_once()
     assert await pending(redis) == 0
     assert await redis.xlen(consumer.dead_letter_stream) == 1
+
+
+async def test_quote_events_have_their_own_stream(redis: Redis) -> None:
+    received: list[QuoteCheckEvent] = []
+
+    async def handler(event: QuoteCheckEvent) -> None:
+        received.append(event)
+
+    event = QuoteCheckEvent(event_type="quote.verdict_ready", quote_check_id=uuid4())
+    await publish_event(redis, event, QUOTE_STREAM)
+    consumer = await make_consumer(
+        redis, handler, stream=QUOTE_STREAM, adapter=QUOTE_EVENT_ADAPTER
+    )
+    assert await consumer.run_once() == 1
+    assert received == [event]

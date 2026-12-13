@@ -24,7 +24,7 @@ DEV_SECRET_MARKER = "dev-only"
 class AuthSettings(BaseSettings):
     environment: Literal["development", "test", "staging", "production"] = "development"
     jwt_secret: SecretStr = Field(min_length=32)
-    jwt_access_ttl_seconds: int = Field(default=3600, gt=0)
+    jwt_access_ttl_seconds: int = Field(default=900, gt=0)
     internal_service_key: SecretStr = Field(min_length=32)
 
     @model_validator(mode="after")

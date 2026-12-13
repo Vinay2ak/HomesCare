@@ -3,61 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check, Clock } from "lucide-react";
 import { useEffect } from "react";
-import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LinkShell } from "@/components/worker/link-shell";
 import { ProofForm } from "@/components/worker/proof-form";
 import { ApiError, isMissing } from "@/lib/api-client";
 import { clearDraft, forgetJob, rememberJob } from "@/lib/proof-draft";
 import { workerCardQuery } from "@/lib/queries";
-import { type Language, useLanguage } from "@/lib/use-language";
-import { cn } from "@/lib/utils";
 import { WORKER_TEXT, type WorkerText, workerError } from "@/lib/worker-text";
 import type { WorkerJobCard } from "@/types/api";
 
-/** The technician's side, for one thumb and a slow network. Their link is their login. */
+/** The technician's side. Their link is their login. */
 export function WorkerShell({ children }: { children: (text: WorkerText) => React.ReactNode }) {
-  const [language, setLanguage] = useLanguage();
-  return (
-    <div
-      lang={language}
-      // Tight letter spacing breaks the line that joins Hindi letters.
-      className="mx-auto min-h-dvh max-w-[480px] px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] lang-hi:[&_h1]:tracking-normal lang-hi:[&_h2]:tracking-normal"
-    >
-      <header className="flex h-[72px] items-center justify-between gap-4">
-        <BrandMark className="size-8" />
-        <LanguageToggle language={language} onChange={setLanguage} />
-      </header>
-      <main>{children(WORKER_TEXT[language])}</main>
-    </div>
-  );
-}
-
-interface LanguageToggleProps {
-  language: Language;
-  onChange: (language: Language) => void;
-}
-
-function LanguageToggle({ language, onChange }: LanguageToggleProps) {
-  return (
-    <div role="group" aria-label="Language / भाषा" className="flex rounded-full border bg-card p-1">
-      {(["en", "hi"] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          lang={option}
-          aria-pressed={language === option}
-          onClick={() => onChange(option)}
-          className={cn(
-            "h-11 rounded-full px-4 text-base font-medium transition-colors",
-            language === option && "bg-primary text-primary-foreground",
-          )}
-        >
-          {option === "en" ? "English" : "हिंदी"}
-        </button>
-      ))}
-    </div>
-  );
+  return <LinkShell>{(language) => children(WORKER_TEXT[language])}</LinkShell>;
 }
 
 export function WorkerPage({ token }: { token: string }) {

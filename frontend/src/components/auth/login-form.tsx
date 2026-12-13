@@ -2,44 +2,56 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { DemoAccess } from "@/components/auth/demo-access";
+import { BackButton, FieldError, StepHeading } from "@/components/auth/step";
+import { TwoStep } from "@/components/auth/two-step";
 import { Button } from "@/components/ui/button";
 import { core, errorMessage } from "@/lib/api-client";
 import { destinationAfterLogin, startSession } from "@/lib/auth";
+import type { Text } from "@/lib/language";
 import { COUNTRIES, formatPhone, toE164 } from "@/lib/phone";
+import { useText } from "@/lib/use-language";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
-import type { TokenResponse } from "@/types/api";
+import type { TokenResponse, TwoStepTicket } from "@/types/api";
 import { OTP_LENGTH, OtpInput } from "./otp-input";
 
 const RESEND_SECONDS = 30;
 
-const DEMO_PHONE = "+12025550143";
-
 type OnLogin = (session: TokenResponse) => void;
+/** Families are in after the code. Staff get a ticket for one more step. */
+type OnCode = (answer: TokenResponse | TwoStepTicket) => void;
 
 // Both send the same code: the backend creates an account for a number it does not know.
 const MODES = {
   signIn: {
-    tab: "Sign in",
-    title: "Welcome back",
-    text: "Sign in to your home. We'll text you a code to confirm your number.",
+    tab: { en: "Sign in", hi: "साइन इन" },
+    title: { en: "Welcome back", hi: "फिर से स्वागत है" },
+    text: {
+      en: "Sign in to your home. We'll text you a code to confirm your number.",
+      hi: "अपने घर में साइन इन करें। नंबर पक्का करने के लिए हम आपको कोड भेजेंगे।",
+    },
   },
   signUp: {
-    tab: "Sign up",
-    title: "Start your record",
-    text: "Create your account with your mobile number. We'll text you a code to confirm it.",
+    tab: { en: "Sign up", hi: "नया खाता" },
+    title: { en: "Start your record", hi: "अपना रिकॉर्ड शुरू करें" },
+    text: {
+      en: "Create your account with your mobile number. We'll text you a code to confirm it.",
+      hi: "अपने मोबाइल नंबर से खाता बनाएँ। उसे पक्का करने के लिए हम आपको कोड भेजेंगे।",
+    },
   },
-};
+} satisfies Record<string, Record<"tab" | "title" | "text", Text>>;
 type Mode = keyof typeof MODES;
 
 function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+  const t = useText();
   return (
     <div
       role="group"
-      aria-label="Sign in or sign up"
+      aria-label={t("Sign in or sign up", "साइन इन या नया खाता")}
       className="mb-6 grid w-full max-w-64 grid-cols-2 gap-1 rounded-xl border bg-secondary p-1"
     >
       {(Object.keys(MODES) as Mode[]).map((key) => (
@@ -55,7 +67,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
               : "border-transparent text-muted-foreground hover:text-foreground",
           )}
         >
-          {MODES[key].tab}
+          {t(MODES[key].tab)}
         </button>
       ))}
     </div>
@@ -65,6 +77,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 /** For a visitor who is still signed in, so that they need no new code. */
 function OtherWayIn({ onLogin }: { onLogin: OnLogin }) {
   const router = useRouter();
+  const t = useText();
   const { status, user } = useAuthStore();
   if (status === "restoring") return <div className="mt-3 h-12" />;
   if (user) {
@@ -76,41 +89,14 @@ function OtherWayIn({ onLogin }: { onLogin: OnLogin }) {
         className="mt-3 w-full"
         onClick={() => router.push(destinationAfterLogin())}
       >
-        <span className="truncate">Continue as {user.full_name ?? formatPhone(user.phone)}</span>
+        <span className="truncate">
+          {t("Continue as", "इस नाम से जारी रखें:")} {user.full_name ?? formatPhone(user.phone)}
+        </span>
       </Button>
     );
   }
-  return process.env.NODE_ENV === "development" ? <DemoAccess onLogin={onLogin} /> : null;
-}
-
-/** Signs in as the seeded homeowner. Needs the code that only a development backend returns. */
-function DemoAccess({ onLogin }: { onLogin: OnLogin }) {
-  const demo = useMutation({
-    mutationFn: async () => {
-      const { dev_otp } = await core.post("/auth/request-otp", { body: { phone: DEMO_PHONE } });
-      if (!dev_otp) throw new Error("The backend is not in development mode.");
-      return core.post("/auth/verify-otp", {
-        body: { phone: DEMO_PHONE, otp: dev_otp, role: "homeowner" },
-      });
-    },
-    onSuccess: onLogin,
-  });
-  const busy = demo.isPending || demo.isSuccess;
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="mt-3 w-full"
-        aria-disabled={busy}
-        onClick={() => !busy && demo.mutate()}
-      >
-        {busy ? "Opening demo…" : "Demo homeowner access"}
-      </Button>
-      <FieldError id="demo-error">{demo.error && errorMessage(demo.error)}</FieldError>
-    </>
-  );
+  if (process.env.NODE_ENV !== "development") return null;
+  return <DemoAccess onLogin={onLogin} />;
 }
 
 export function LoginForm() {
@@ -119,6 +105,7 @@ export function LoginForm() {
   const [country, setCountry] = useState<string>(COUNTRIES[0].code);
   const [number, setNumber] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<TwoStepTicket | null>(null);
 
   function finish(session: TokenResponse) {
     startSession(session);
@@ -130,28 +117,34 @@ export function LoginForm() {
     onSuccess: (_, phone) => setSentTo(phone),
   });
 
-  const step = sentTo ? "code" : "phone";
+  function startAgain() {
+    requestCode.reset();
+    setTicket(null);
+    setSentTo(null);
+  }
+
+  const step = ticket ? "app" : sentTo ? "code" : "phone";
+  const side = step === "phone" ? -16 : 16;
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={step}
-        initial={{ opacity: 0, x: step === "code" ? 16 : -16 }}
+        initial={{ opacity: 0, x: side }}
         animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: step === "code" ? -16 : 16 }}
+        exit={{ opacity: 0, x: -side }}
         transition={{ duration: 0.16, ease: "easeOut" }}
       >
-        {sentTo ? (
+        {ticket ? (
+          <TwoStep ticket={ticket} onLogin={finish} onBack={startAgain} />
+        ) : sentTo ? (
           <CodeStep
-            onLogin={finish}
+            onCode={(answer) => ("ticket" in answer ? setTicket(answer) : finish(answer))}
             phone={sentTo}
             devOtp={requestCode.data?.dev_otp ?? null}
             resending={requestCode.isPending}
             resendError={requestCode.error}
             onResend={() => requestCode.mutate(sentTo)}
-            onBack={() => {
-              requestCode.reset();
-              setSentTo(null);
-            }}
+            onBack={startAgain}
           />
         ) : (
           <PhoneStep
@@ -172,23 +165,6 @@ export function LoginForm() {
         )}
       </motion.div>
     </AnimatePresence>
-  );
-}
-
-function StepHeading({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mb-8">
-      <h1 className="text-[40px] leading-[1.1] sm:text-[clamp(3rem,8vh,4rem)]">{title}</h1>
-      <p className="mt-6 border-t pt-6 text-lg leading-7 text-muted-foreground">{children}</p>
-    </div>
-  );
-}
-
-function FieldError({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <p id={id} role="alert" className="mt-2.5 text-sm text-crimson empty:hidden">
-      {children}
-    </p>
   );
 }
 
@@ -217,9 +193,10 @@ function PhoneStep({
   error,
   onSubmit,
 }: PhoneStepProps) {
+  const t = useText();
   const [incomplete, setIncomplete] = useState(false);
   const message = incomplete
-    ? "Enter your full mobile number."
+    ? t("Enter your full mobile number.", "पूरा मोबाइल नंबर लिखें।")
     : error
       ? errorMessage(error)
       : null;
@@ -235,17 +212,17 @@ function PhoneStep({
   return (
     <form onSubmit={submit} noValidate>
       <ModeSwitch mode={mode} onChange={onModeChange} />
-      <StepHeading title={MODES[mode].title}>{MODES[mode].text}</StepHeading>
+      <StepHeading title={t(MODES[mode].title)}>{t(MODES[mode].text)}</StepHeading>
 
       <label htmlFor="phone" className="mb-2 block text-sm font-medium">
-        Mobile number
+        {t("Mobile number", "मोबाइल नंबर")}
       </label>
       <div
         className={`flex h-12 rounded-lg border bg-card transition-colors focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground ${message ? "border-crimson" : "border-input"}`}
       >
         <div className="relative flex items-center border-r border-border">
           <select
-            aria-label="Country"
+            aria-label={t("Country", "देश")}
             value={country}
             onChange={(event) => onCountryChange(event.target.value)}
             className="absolute inset-0 w-full cursor-pointer appearance-none opacity-0"
@@ -280,7 +257,7 @@ function PhoneStep({
       <FieldError id="phone-error">{message}</FieldError>
 
       <Button type="submit" size="lg" className="mt-6 w-full" aria-disabled={pending}>
-        {pending ? "Sending code…" : "Continue"}
+        {pending ? t("Sending code…", "कोड भेज रहे हैं…") : t("Continue", "आगे बढ़ें")}
       </Button>
       <OtherWayIn onLogin={onLogin} />
     </form>
@@ -288,7 +265,7 @@ function PhoneStep({
 }
 
 interface CodeStepProps {
-  onLogin: OnLogin;
+  onCode: OnCode;
   phone: string;
   devOtp: string | null;
   resending: boolean;
@@ -298,7 +275,7 @@ interface CodeStepProps {
 }
 
 function CodeStep({
-  onLogin,
+  onCode,
   phone,
   devOtp,
   resending,
@@ -306,11 +283,12 @@ function CodeStep({
   onResend,
   onBack,
 }: CodeStepProps) {
+  const t = useText();
   const [code, setCode] = useState("");
   const verify = useMutation({
     mutationFn: (otp: string) =>
       core.post("/auth/verify-otp", { body: { phone, otp, role: "homeowner" } }),
-    onSuccess: onLogin,
+    onSuccess: onCode,
     onError: () => setCode(""),
   });
   // Stay busy after success, until the next page replaces this one.
@@ -328,20 +306,14 @@ function CodeStep({
         submit(code);
       }}
     >
-      <button
-        type="button"
-        onClick={onBack}
-        className="-mt-1 mb-5 -ml-1 inline-flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Change number
-      </button>
-      <StepHeading title="Enter your code">
-        Sent to <span className="figure text-foreground">{formatPhone(phone)}</span>
+      <BackButton onClick={onBack}>{t("Change number", "नंबर बदलें")}</BackButton>
+      <StepHeading title={t("Enter your code", "कोड लिखें")}>
+        {t("Sent to", "इस नंबर पर भेजा है:")}{" "}
+        <span className="figure text-foreground">{formatPhone(phone)}</span>
       </StepHeading>
 
       <label htmlFor="otp" className="sr-only">
-        6-digit code
+        {t("6-digit code", "6 अंकों का कोड")}
       </label>
       <OtpInput
         id="otp"
@@ -364,7 +336,7 @@ function CodeStep({
         disabled={code.length < OTP_LENGTH && !busy}
         aria-disabled={busy}
       >
-        {busy ? "Checking…" : "Verify"}
+        {busy ? t("Checking…", "जाँच रहे हैं…") : t("Verify", "जाँचें")}
       </Button>
 
       <div className="mt-5 flex min-h-6 items-center justify-between gap-4 text-sm">
@@ -387,6 +359,7 @@ function CodeStep({
 }
 
 function ResendButton({ pending, onResend }: { pending: boolean; onResend: () => void }) {
+  const t = useText();
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
 
   useEffect(() => {
@@ -398,7 +371,7 @@ function ResendButton({ pending, onResend }: { pending: boolean; onResend: () =>
   if (secondsLeft > 0) {
     return (
       <span className="text-muted-foreground">
-        Resend in <span className="figure">{secondsLeft}s</span>
+        {t("Resend in", "फिर से भेजें:")} <span className="figure">{secondsLeft}s</span>
       </span>
     );
   }
@@ -412,7 +385,7 @@ function ResendButton({ pending, onResend }: { pending: boolean; onResend: () =>
       }}
       className="rounded-md font-medium underline underline-offset-4 disabled:opacity-50"
     >
-      Resend code
+      {t("Resend code", "कोड फिर से भेजें")}
     </button>
   );
 }

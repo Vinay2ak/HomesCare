@@ -1,16 +1,19 @@
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.models import (
     AIDiagnosis,
     MediaPurpose,
     NotificationChannel,
     NotificationStatus,
+    QuoteFilePurpose,
+    QuoteUploadStatus,
     RepairCategory,
 )
+from app.services.clips import FORMATS as CLIP_TYPES
 from app.services.storage import MAX_UPLOAD_BYTES
 from app.services.vision_schemas import (
     AssetLabelResult,
@@ -72,6 +75,66 @@ class DownloadUrl(BaseModel):
 
 class PresignDownloadOut(BaseModel):
     downloads: list[DownloadUrl]
+    expires_in: int
+
+
+MAX_QUOTE_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_CLIP_BYTES = 30 * 1024 * 1024
+
+
+class CaptureCodeOut(BaseModel):
+    code: str
+
+
+class QuoteUploadCreate(Input):
+    purpose: QuoteFilePurpose
+    content_type: Literal[
+        "image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"
+    ]
+    size_bytes: int = Field(gt=0, le=MAX_CLIP_BYTES)
+    capture_code: Annotated[str, StringConstraints(pattern=r"^[0-9]{4}$")] | None = None
+
+    @model_validator(mode="after")
+    def _check_type(self) -> Self:
+        is_clip = self.purpose is QuoteFilePurpose.FAULT_CLIP
+        if is_clip != (self.content_type in CLIP_TYPES):
+            raise ValueError("content_type does not match purpose")
+        if not is_clip and self.size_bytes > MAX_QUOTE_PHOTO_BYTES:
+            raise ValueError("A photo can be at most 10 MB")
+        return self
+
+
+class UploadPart(BaseModel):
+    number: int
+    upload_url: str
+
+
+class QuoteUploadTicket(BaseModel):
+    """PUT each missing part, `part_bytes` of the file (the last is shorter), then complete."""
+
+    id: UUID
+    status: QuoteUploadStatus
+    part_bytes: int
+    missing_parts: list[UploadPart]
+
+
+class QuoteUploadOut(BaseModel):
+    id: UUID
+    purpose: QuoteFilePurpose
+    status: QuoteUploadStatus
+    error_code: str | None
+    is_live: bool
+    thumb_url: str | None
+
+
+class QuoteFileUrls(BaseModel):
+    id: UUID
+    url: str
+    thumb_url: str
+
+
+class QuoteFilesOut(BaseModel):
+    files: list[QuoteFileUrls]
     expires_in: int
 
 
@@ -140,11 +203,13 @@ class NotificationOut(BaseModel):
     payload_json: dict[str, Any]
     status: NotificationStatus
     provider_message_id: str | None
+    read_at: datetime | None
     created_at: datetime
 
 
 class NotificationPage(BaseModel):
     items: list[NotificationOut]
+    unread: int = Field(description="How many of your own messages you have not seen")
     total: int
     limit: int
     offset: int

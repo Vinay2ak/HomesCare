@@ -5,9 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ListSkeleton, LoadError, NotFound } from "@/components/page";
 import { core, isMissing } from "@/lib/api-client";
+import { useText } from "@/lib/use-language";
 
 /** Where a printed QR tag leads: on to the appliance in its home. */
 export default function ScannedTagPage() {
+  const t = useText();
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
   const asset = useQuery({
@@ -22,8 +24,11 @@ export default function ScannedTagPage() {
 
   if (isMissing(asset.error)) {
     return (
-      <NotFound title="This tag isn't yours">
-        Only the owner of the home can open the record behind a tag.
+      <NotFound title={t("This tag isn't yours", "यह टैग आपका नहीं है")}>
+        {t(
+          "Only the owner of the home can open the record behind a tag.",
+          "टैग का रिकॉर्ड सिर्फ़ घर का मालिक खोल सकता है।",
+        )}
       </NotFound>
     );
   }

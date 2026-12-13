@@ -14,6 +14,7 @@ os.environ.update(
     ENVIRONMENT="test",
     JWT_SECRET="test-jwt-secret-0123456789abcdef0123456789",
     INTERNAL_SERVICE_KEY="test-internal-key-0123456789abcdef01234",
+    DATA_ENCRYPTION_KEY="test-data-key-0123456789abcdef0123456789",
     DATABASE_URL=DATABASE_URL,
     REDIS_URL="redis://127.0.0.1:1/0",
     CORE_API_URL="http://127.0.0.1:1",

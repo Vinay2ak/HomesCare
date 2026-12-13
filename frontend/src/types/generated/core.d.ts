@@ -54,9 +54,30 @@ export interface paths {
          * Verify Login Code
          * @description Log in, or sign up if the number is new. `role` and `full_name` only apply to sign-up.
          *
-         *     Also sets the httpOnly cookie that POST /auth/refresh uses.
+         *     Also sets the httpOnly cookie that POST /auth/refresh uses. Reviewers and admins get a
+         *     ticket instead, for POST /auth/two-step.
          */
         post: operations["verify_login_code_auth_verify_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Two Step Login
+         * @description The code from the authenticator app. The first one also finishes setting the app up.
+         */
+        post: operations["finish_two_step_login_auth_two_step_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -115,6 +136,86 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agree
+         * @description NOTICE is the privacy notice. HOME_MEDIA allows photos and videos from the home.
+         */
+        post: operations["agree_me_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/consents/home-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop Home Media
+         * @description Also deletes every photo and video from this person's quote checks.
+         */
+        delete: operations["stop_home_media_me_consents_home_media_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export My Data
+         * @description Photos, messages and diagnoses are in ai-media-service's own export.
+         */
+        get: operations["export_my_data_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete My Account
+         * @description Can't be undone. The files follow within an hour. Log out afterwards.
+         */
+        delete: operations["delete_my_account_me_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -400,6 +501,522 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/quote-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quote Checks
+         * @description Newest first, without those that a new quote has replaced.
+         */
+        get: operations["list_quote_checks_quote_checks_get"];
+        put?: never;
+        /**
+         * Create Quote Check
+         * @description Also saves the AC's details on the appliance, because the fair price depends on them.
+         */
+        post: operations["create_quote_check_quote_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quote Check */
+        get: operations["get_quote_check_quote_checks__quote_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Quote Link
+         * @description The old link stops working. Files that were already added stay.
+         */
+        post: operations["renew_quote_link_quote_checks__quote_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide On Quote
+         * @description The family's answer to a verdict. REVISE also starts the check for the new quote.
+         *
+         *     After APPROVE, the prices go to the price book, where an admin looks at them.
+         */
+        post: operations["decide_on_quote_quote_checks__quote_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Quote Outcome
+         * @description How it went. A fixed fault closes the check; otherwise it can be told again later.
+         */
+        post: operations["record_quote_outcome_quote_checks__quote_id__outcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Quote Check
+         * @description For a fault that was never fixed.
+         */
+        post: operations["close_quote_check_quote_checks__quote_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-link/{link_token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quote Link
+         * @description Looking does not claim the link: chat apps open links to make previews.
+         */
+        get: operations["get_quote_link_quote_link__link_token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-link/{link_token}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Quote Link
+         * @description Ties the link to one phone, whose key is then the only way in.
+         *
+         *     The phone makes the key and saves it first, so repeating a call whose
+         *     answer was lost is safe. The person who lives there agrees to photos and videos first.
+         */
+        post: operations["start_quote_link_quote_link__link_token__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-upload/{device_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Guest Quote */
+        get: operations["get_guest_quote_quote_upload__device_key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-upload/{device_key}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Quote */
+        post: operations["send_quote_quote_upload__device_key__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Prices
+         * @description What HomeCare charges. The technician's price is never part of it.
+         */
+        get: operations["get_prices_payments_prices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homes/{home_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Home Plan */
+        get: operations["get_home_plan_homes__home_id__plan_get"];
+        put?: never;
+        /**
+         * Buy Home Plan
+         * @description Asking again gives the same payment link, so a plan is bought once.
+         */
+        post: operations["buy_home_plan_homes__home_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}/fee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Quote Fee
+         * @description A link for HomeCare's fee. PLAN buys a plan, which then covers this check too.
+         */
+        post: operations["pay_quote_fee_quote_checks__quote_id__fee_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quote-checks/{quote_id}/use-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Plan For Quote
+         * @description Takes one of the checks left in the home's plan, instead of a payment.
+         */
+        post: operations["use_plan_for_quote_quote_checks__quote_id__use_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment */
+        get: operations["get_payment_payments__payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{payment_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Payment
+         * @description Asks Razorpay whether it was paid. For when the family comes back from the link.
+         */
+        post: operations["refresh_payment_payments__payment_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{payment_id}/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Payment
+         * @description Only for development: the button on the pretend payment page.
+         */
+        post: operations["simulate_payment_payments__payment_id__simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reviews
+         * @description Open ones in the order they are due, finished ones newest first.
+         */
+        get: operations["list_reviews_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review */
+        get: operations["get_review_reviews__quote_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews/{quote_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim Review
+         * @description One reviewer at a time. Safe to repeat.
+         */
+        post: operations["claim_review_reviews__quote_id__claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews/{quote_id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Verdict
+         * @description Final: the family sees it at once.
+         */
+        post: operations["give_verdict_reviews__quote_id__verdict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Price Book
+         * @description The fair range of every item, in a city or in all of India.
+         */
+        get: operations["get_price_book_price_book_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-book/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Prices
+         * @description The last added first.
+         */
+        get: operations["list_prices_price_book_prices_get"];
+        put?: never;
+        /** Add Price */
+        post: operations["add_price_price_book_prices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-book/prices/{price_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Price
+         * @description Use a price for the fair ranges, or leave it out. It can be changed back.
+         */
+        patch: operations["change_price_price_book_prices__price_id__patch"];
+        trace?: never;
+    };
+    "/price-book/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Prices
+         * @description All of the file or nothing. `check_only` first shows what would happen.
+         */
+        post: operations["import_prices_price_book_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Metrics
+         * @description How Quote Check is doing. Only totals, nothing about a single family.
+         */
+        get: operations["get_metrics_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/homes/{home_id}/warranties": {
         parameters: {
             query?: never;
@@ -458,6 +1075,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcType
+         * @enum {string}
+         */
+        AcType: "SPLIT" | "WINDOW";
+        /**
+         * AddedLine
+         * @description An item that the reviewer read from the photo of the quote.
+         */
+        AddedLine: {
+            verdict: components["schemas"]["Verdict"];
+            /** Fair Min Paise */
+            fair_min_paise?: number | null;
+            /** Fair Max Paise */
+            fair_max_paise?: number | null;
+            /** Reason */
+            reason?: string | null;
+            item: components["schemas"]["QuoteItem"];
+            /** Description */
+            description?: string | null;
+            /** Amount Paise */
+            amount_paise: number;
+        };
         /**
          * AssetCategory
          * @enum {string}
@@ -518,6 +1158,13 @@ export interface components {
             health_status: components["schemas"]["AssetHealth"];
             /** Last Serviced At */
             last_serviced_at: string | null;
+            ac_type: components["schemas"]["AcType"] | null;
+            /** Tonnage */
+            tonnage: number | null;
+            /** Is Inverter */
+            is_inverter: boolean | null;
+            /** Purchase Year */
+            purchase_year: number | null;
         };
         /**
          * AssetUpdate
@@ -543,6 +1190,37 @@ export interface components {
             /** Last Serviced At */
             last_serviced_at?: string | null;
         };
+        /** ConsentIn */
+        ConsentIn: {
+            /** Notice Version */
+            notice_version: string;
+            language: components["schemas"]["Language"];
+            kind: components["schemas"]["ConsentKind"];
+        };
+        /**
+         * ConsentKind
+         * @enum {string}
+         */
+        ConsentKind: "NOTICE" | "HOME_MEDIA";
+        /**
+         * ConsentText
+         * @description The text that someone agreed to.
+         */
+        ConsentText: {
+            /** Notice Version */
+            notice_version: string;
+            language: components["schemas"]["Language"];
+        };
+        /** DayCount */
+        DayCount: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Count */
+            count: number;
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Error Code */
@@ -553,6 +1231,23 @@ export interface components {
             details?: unknown | null;
             /** Request Id */
             request_id?: string | null;
+        };
+        /** FeeChoice */
+        FeeChoice: {
+            kind: components["schemas"]["PaymentKind"];
+        };
+        /**
+         * GuestQuote
+         * @description All that the link's holder sees.
+         */
+        GuestQuote: {
+            status: components["schemas"]["QuoteStatus"];
+            asset: components["schemas"]["QuoteAppliance"];
+            /**
+             * Asked
+             * @description What the family asked after an earlier quote
+             */
+            asked: string | null;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -864,6 +1559,99 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "OPEN" | "ASSIGNED" | "IN_PROGRESS" | "PROOF_SUBMITTED" | "APPROVED" | "COMPLETED" | "DISPUTED" | "CANCELLED";
+        /** JudgedLine */
+        JudgedLine: {
+            verdict: components["schemas"]["Verdict"];
+            /** Fair Min Paise */
+            fair_min_paise?: number | null;
+            /** Fair Max Paise */
+            fair_max_paise?: number | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+        };
+        /**
+         * Language
+         * @enum {string}
+         */
+        Language: "en" | "hi";
+        /** Metrics */
+        Metrics: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Paid Per Day
+             * @description Every day since then, also those with none
+             */
+            paid_per_day: components["schemas"]["DayCount"][];
+            /**
+             * Paid By Plan
+             * @description Paid checks that a plan covered
+             */
+            paid_by_plan: number;
+            /** Plans Sold */
+            plans_sold: number;
+            /**
+             * Income Paise
+             * @description HomeCare's fees
+             */
+            income_paise: number;
+            /** Approved */
+            approved: number;
+            /** Revised */
+            revised: number;
+            /** Rejected */
+            rejected: number;
+            /**
+             * Finished
+             * @description Repairs that the family said are fixed
+             */
+            finished: number;
+            /**
+             * Changed
+             * @description Of those, how many ended at another price than first asked
+             */
+            changed: number;
+            /**
+             * Saved Paise
+             * @description First asked minus finally paid, over all of those
+             */
+            saved_paise: number;
+            /** Verdicts */
+            verdicts: number;
+            /**
+             * Verdicts On Time
+             * @description Within 30 minutes of working hours
+             */
+            verdicts_on_time: number;
+            /**
+             * Median Verdict Minutes
+             * @description Nights included
+             */
+            median_verdict_minutes: number | null;
+            /**
+             * Suggested Items
+             * @description Items with a suggestion from the rules or prices
+             */
+            suggested_items: number;
+            /**
+             * Agreed Items
+             * @description Of those, how many the reviewer judged the same
+             */
+            agreed_items: number;
+            /**
+             * Price Counts
+             * @description Prices in use, by city and item
+             */
+            price_counts: components["schemas"]["PriceCount"][];
+        };
         /** OtpRequest */
         OtpRequest: {
             /**
@@ -904,6 +1692,39 @@ export interface components {
         Page_JobOut_: {
             /** Items */
             items: components["schemas"]["JobOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[PricePointOut] */
+        Page_PricePointOut_: {
+            /** Items */
+            items: components["schemas"]["PricePointOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[QuoteCheckOut] */
+        Page_QuoteCheckOut_: {
+            /** Items */
+            items: components["schemas"]["QuoteCheckOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[ReviewOut] */
+        Page_ReviewOut_: {
+            /** Items */
+            items: components["schemas"]["ReviewOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -992,6 +1813,280 @@ export interface components {
              */
             expires_at: string;
         };
+        /**
+         * PaymentKind
+         * @enum {string}
+         */
+        PaymentKind: "CHECK" | "PLAN";
+        /** PaymentOut */
+        PaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            /**
+             * Home Id
+             * Format: uuid
+             */
+            home_id: string;
+            /** Quote Check Id */
+            quote_check_id: string | null;
+            /** Amount Paise */
+            amount_paise: number;
+            status: components["schemas"]["PaymentStatus"];
+            /** Link Url */
+            link_url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /**
+         * PaymentStatus
+         * @enum {string}
+         */
+        PaymentStatus: "PENDING" | "PAID" | "CLOSED";
+        /** PlanOut */
+        PlanOut: {
+            /**
+             * Home Id
+             * Format: uuid
+             */
+            home_id: string;
+            /** Checks Total */
+            checks_total: number;
+            /** Checks Left */
+            checks_left: number;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** PriceBook */
+        PriceBook: {
+            /** Ranges */
+            ranges: components["schemas"]["PriceRangeOut"][];
+            /**
+             * Cities
+             * @description With prices in use, the most first
+             */
+            cities: components["schemas"]["PriceCity"][];
+            /**
+             * Waiting
+             * @description Prices from approved quotes that nobody looked at yet
+             */
+            waiting: number;
+        };
+        /** PriceCity */
+        PriceCity: {
+            /** City */
+            city: string;
+            /** Count */
+            count: number;
+        };
+        /** PriceCount */
+        PriceCount: {
+            /** City */
+            city: string;
+            item: components["schemas"]["QuoteItem"];
+            /** Count */
+            count: number;
+        };
+        /** PriceImport */
+        PriceImport: {
+            /** Csv */
+            csv: string;
+            /**
+             * Check Only
+             * @description Only report what the file would add
+             */
+            check_only: boolean;
+        };
+        /** PriceImportReport */
+        PriceImportReport: {
+            /** New */
+            new: number;
+            /** Already There */
+            already_there: number;
+            /**
+             * Problems
+             * @description The first 50
+             */
+            problems: components["schemas"]["PriceProblem"][];
+            /** Problem Count */
+            problem_count: number;
+            /** Unused Columns */
+            unused_columns: string[];
+        };
+        /**
+         * PriceLevel
+         * @enum {string}
+         */
+        PriceLevel: "CITY" | "STATE" | "COUNTRY";
+        /** PricePointChange */
+        PricePointChange: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "IN_USE" | "LEFT_OUT";
+        };
+        /**
+         * PricePointIn
+         * @description One real price. `final_amount_paise` is what was paid in the end, if known.
+         */
+        PricePointIn: {
+            /** @description Anything but 'other', which can't be compared */
+            item: components["schemas"]["QuoteItem"];
+            /** Quoted Amount Paise */
+            quoted_amount_paise: number;
+            /** Final Amount Paise */
+            final_amount_paise?: number | null;
+            /** City */
+            city: string;
+            /**
+             * State
+             * @description Known already for larger cities
+             */
+            state?: string | null;
+            /** Area */
+            area?: string | null;
+            /** Brand */
+            brand?: string | null;
+            ac_type?: components["schemas"]["AcType"] | null;
+            /** Tonnage */
+            tonnage?: number | null;
+            /** Is Inverter */
+            is_inverter?: boolean | null;
+            /** Ac Age Years */
+            ac_age_years?: number | null;
+            /** Fault Category */
+            fault_category?: string | null;
+            /**
+             * Quoted On
+             * Format: date
+             */
+            quoted_on: string;
+        };
+        /** PricePointOut */
+        PricePointOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            item: components["schemas"]["QuoteItem"];
+            /** Quoted Amount Paise */
+            quoted_amount_paise: number;
+            /** Final Amount Paise */
+            final_amount_paise: number | null;
+            /** City */
+            city: string;
+            /** State */
+            state: string | null;
+            /** Area */
+            area: string | null;
+            /** Brand */
+            brand: string | null;
+            ac_type: components["schemas"]["AcType"] | null;
+            /** Tonnage */
+            tonnage: number | null;
+            /** Is Inverter */
+            is_inverter: boolean | null;
+            /** Ac Age Years */
+            ac_age_years: number | null;
+            /** Fault Category */
+            fault_category: string | null;
+            /**
+             * Quoted On
+             * Format: date
+             */
+            quoted_on: string;
+            source: components["schemas"]["PriceSource"];
+            status: components["schemas"]["PriceStatus"];
+            /**
+             * Quote Check Id
+             * @description The check it comes from, if any
+             */
+            quote_check_id: string | null;
+            /** @description How the reviewer of that check judged it */
+            verdict: components["schemas"]["Verdict"] | null;
+        };
+        /** PriceProblem */
+        PriceProblem: {
+            /**
+             * Row
+             * @description As in a spreadsheet: the heading is row 1
+             */
+            row: number;
+            /** Column */
+            column: string | null;
+            /** Message */
+            message: string;
+        };
+        /**
+         * PriceRangeOut
+         * @description The middle half of the real prices for one item.
+         */
+        PriceRangeOut: {
+            item: components["schemas"]["QuoteItem"];
+            level: components["schemas"]["PriceLevel"];
+            /** Place */
+            place: string;
+            /** Count */
+            count: number;
+            /** Low Paise */
+            low_paise: number;
+            /** Median Paise */
+            median_paise: number;
+            /** High Paise */
+            high_paise: number;
+            /**
+             * Latest On
+             * Format: date
+             */
+            latest_on: string;
+            /** Is Low Data */
+            is_low_data: boolean;
+        };
+        /**
+         * PriceSource
+         * @enum {string}
+         */
+        PriceSource: "SEED" | "MANUAL" | "CHECK";
+        /**
+         * PriceStatus
+         * @enum {string}
+         */
+        PriceStatus: "WAITING" | "IN_USE" | "LEFT_OUT";
+        /**
+         * Prices
+         * @description Shown before anyone pays. The technician is paid separately, and directly.
+         */
+        Prices: {
+            /** Check Paise */
+            check_paise: number;
+            /** Plan Paise */
+            plan_paise: number;
+            /** Plan Checks */
+            plan_checks: number;
+            /**
+             * Is Open
+             * @description Whether HomeCare can take payments at all
+             */
+            is_open: boolean;
+            /**
+             * Is Test
+             * @description No real money moves
+             */
+            is_test: boolean;
+        };
         /** ProofOut */
         ProofOut: {
             /**
@@ -1050,6 +2145,386 @@ export interface components {
         /** ProofSubmitOut */
         ProofSubmitOut: {
             status: components["schemas"]["JobStatus"];
+        };
+        /**
+         * QuoteAppliance
+         * @description Enough for the technician to see that this is the right AC. No address or names.
+         */
+        QuoteAppliance: {
+            /** Brand */
+            brand: string | null;
+            /** Model Number */
+            model_number: string | null;
+            ac_type: components["schemas"]["AcType"] | null;
+            /** Tonnage */
+            tonnage: number | null;
+            /** Is Inverter */
+            is_inverter: boolean | null;
+        };
+        /** QuoteCheckCreate */
+        QuoteCheckCreate: {
+            /**
+             * Home Id
+             * Format: uuid
+             */
+            home_id: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            ac_type: components["schemas"]["AcType"];
+            /** Tonnage */
+            tonnage: number;
+            /** Is Inverter */
+            is_inverter: boolean;
+            /**
+             * Purchase Year
+             * @description About when the AC was bought
+             */
+            purchase_year: number;
+        };
+        /** QuoteCheckDetail */
+        QuoteCheckDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Home Id
+             * Format: uuid
+             */
+            home_id: string;
+            asset: components["schemas"]["QuoteAppliance"];
+            status: components["schemas"]["QuoteStatus"];
+            /** @description The verdict on the whole quote, once there is one */
+            result: components["schemas"]["Verdict"] | null;
+            /** Opened At */
+            opened_at: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Link Token */
+            link_token: string;
+            /**
+             * Link Expires At
+             * Format: date-time
+             */
+            link_expires_at: string;
+            /** Lines */
+            lines: components["schemas"]["QuoteLineOut"][];
+            /** Files */
+            files: components["schemas"]["QuoteFileOut"][];
+            /** Review Due At */
+            review_due_at: string | null;
+            verdict: components["schemas"]["QuoteVerdictOut"] | null;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Revision Of Id
+             * @description The earlier quote for the same repair
+             */
+            revision_of_id: string | null;
+            /**
+             * Next Version Id
+             * @description The check that waits for the new quote
+             */
+            next_version_id: string | null;
+            /**
+             * Technician Upi Id
+             * @description Where the technician wants to be paid
+             */
+            technician_upi_id: string | null;
+            /**
+             * Paid At
+             * @description When HomeCare's fee was settled
+             */
+            paid_at: string | null;
+            /** Is Paid By Plan */
+            is_paid_by_plan: boolean;
+            outcome: components["schemas"]["QuoteOutcomeOut"] | null;
+        };
+        /** QuoteCheckOut */
+        QuoteCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Home Id
+             * Format: uuid
+             */
+            home_id: string;
+            asset: components["schemas"]["QuoteAppliance"];
+            status: components["schemas"]["QuoteStatus"];
+            /** @description The verdict on the whole quote, once there is one */
+            result: components["schemas"]["Verdict"] | null;
+            /** Opened At */
+            opened_at: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QuoteDecision */
+        QuoteDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVE" | "REVISE" | "REJECT";
+        };
+        /** QuoteFileOut */
+        QuoteFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            purpose: components["schemas"]["QuoteFilePurpose"];
+            /**
+             * Is Live
+             * @description Taken with the link page's own camera, not from a gallery
+             */
+            is_live: boolean;
+            /** Capture Code */
+            capture_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * QuoteFilePurpose
+         * @description Same values as in ai-media-service, which stores the files.
+         * @enum {string}
+         */
+        QuoteFilePurpose: "QUOTE_PHOTO" | "GAUGE_PHOTO" | "FAULT_CLIP";
+        /**
+         * QuoteItem
+         * @description What a quote can charge for. The price book uses the same codes.
+         * @enum {string}
+         */
+        QuoteItem: "visit_fee" | "service_dry" | "service_wet" | "gas_refill_R32" | "gas_refill_R22" | "leak_fix_brazing" | "capacitor" | "fan_motor" | "PCB_repair" | "compressor" | "other";
+        /** QuoteLineIn */
+        QuoteLineIn: {
+            item: components["schemas"]["QuoteItem"];
+            /** Description */
+            description?: string | null;
+            /** Amount Paise */
+            amount_paise: number;
+        };
+        /** QuoteLineOut */
+        QuoteLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            item: components["schemas"]["QuoteItem"];
+            /** Description */
+            description: string | null;
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Added By Reviewer
+             * @description Read from the photo of the quote, not typed in
+             */
+            added_by_reviewer: boolean;
+            verdict: components["schemas"]["Verdict"] | null;
+            /** Fair Min Paise */
+            fair_min_paise: number | null;
+            /** Fair Max Paise */
+            fair_max_paise: number | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** QuoteLinkStart */
+        QuoteLinkStart: {
+            /** Device Key */
+            device_key: string;
+            /** @description From the person who lives there: photos and videos of their home may be taken */
+            consent: components["schemas"]["ConsentText"];
+        };
+        /** QuoteOutcomeIn */
+        QuoteOutcomeIn: {
+            /**
+             * Final Amount Paise
+             * @description All the technician got
+             */
+            final_amount_paise: number;
+            /** Is Fixed */
+            is_fixed: boolean;
+        };
+        /** QuoteOutcomeOut */
+        QuoteOutcomeOut: {
+            /**
+             * Original Amount Paise
+             * @description The first quote for this repair
+             */
+            original_amount_paise: number;
+            /**
+             * Final Amount Paise
+             * @description What the technician was paid in the end
+             */
+            final_amount_paise: number;
+            /** Is Fixed */
+            is_fixed: boolean;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /** QuoteSend */
+        QuoteSend: {
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["QuoteLineIn"][];
+            /**
+             * Upi Id
+             * @description Where the technician wants the money
+             */
+            upi_id?: string | null;
+        };
+        /**
+         * QuoteStatus
+         * @enum {string}
+         */
+        QuoteStatus: "LINK_SENT" | "UPLOADED" | "IN_REVIEW" | "VERDICT_READY" | "APPROVED" | "REVISION_REQUESTED" | "REJECTED" | "PAID" | "OUTCOME_RECORDED" | "CLOSED";
+        /** QuoteVerdictOut */
+        QuoteVerdictOut: {
+            /** Reason */
+            reason: string;
+            /**
+             * Ask
+             * @description What to ask the technician
+             */
+            ask: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ReviewClaim */
+        ReviewClaim: {
+            /**
+             * Take Over
+             * @description Even if another reviewer has started
+             * @default false
+             */
+            take_over: boolean;
+        };
+        /** ReviewDetail */
+        ReviewDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            asset: components["schemas"]["QuoteAppliance"];
+            /** City */
+            city: string;
+            status: components["schemas"]["QuoteStatus"];
+            result: components["schemas"]["Verdict"] | null;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Review Due At
+             * Format: date-time
+             */
+            review_due_at: string;
+            /** Reviewer Name */
+            reviewer_name: string | null;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Purchase Year */
+            purchase_year: number | null;
+            /** Lines */
+            lines: components["schemas"]["QuoteLineOut"][];
+            /** Files */
+            files: components["schemas"]["QuoteFileOut"][];
+            /** Flags */
+            flags: components["schemas"]["ReviewFlag"][];
+            /**
+             * Price Ranges
+             * @description What each item usually costs here, for items in the price book
+             */
+            price_ranges: components["schemas"]["PriceRangeOut"][];
+            verdict: components["schemas"]["ReviewVerdictOut"] | null;
+            /** Revision Of Id */
+            revision_of_id: string | null;
+            /**
+             * Asked
+             * @description What the family asked after an earlier quote
+             */
+            asked: string | null;
+        };
+        /**
+         * ReviewFlag
+         * @enum {string}
+         */
+        ReviewFlag: "GAS_AGAIN_SOON" | "GAS_WITHOUT_LEAK_WORK" | "NO_GAUGE_PHOTO";
+        /** ReviewOut */
+        ReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            asset: components["schemas"]["QuoteAppliance"];
+            /** City */
+            city: string;
+            status: components["schemas"]["QuoteStatus"];
+            result: components["schemas"]["Verdict"] | null;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Review Due At
+             * Format: date-time
+             */
+            review_due_at: string;
+            /** Reviewer Name */
+            reviewer_name: string | null;
+            /** Is Mine */
+            is_mine: boolean;
+        };
+        /** ReviewVerdictOut */
+        ReviewVerdictOut: {
+            /** Reason */
+            reason: string;
+            /**
+             * Ask
+             * @description What to ask the technician
+             */
+            ask: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Note */
+            note: string | null;
+            source: components["schemas"]["VerdictSource"];
         };
         /** RoomCreate */
         RoomCreate: {
@@ -1133,6 +2608,31 @@ export interface components {
             is_new_user: boolean;
             user: components["schemas"]["UserOut"];
         };
+        /**
+         * TwoStepOut
+         * @description Staff only: log in with POST /auth/two-step, a code from the authenticator app.
+         */
+        TwoStepOut: {
+            /** Ticket */
+            ticket: string;
+            /**
+             * Secret
+             * @description Once, to set up the app. Null when that was done
+             */
+            secret: string | null;
+            /**
+             * App Address
+             * @description The same as a QR code for the app
+             */
+            app_address: string | null;
+        };
+        /** TwoStepVerify */
+        TwoStepVerify: {
+            /** Ticket */
+            ticket: string;
+            /** Code */
+            code: string;
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -1146,7 +2646,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "homeowner" | "tenant" | "technician" | "admin";
+            role: "homeowner" | "tenant" | "technician" | "reviewer" | "admin";
             /** Full Name */
             full_name: string | null;
             /**
@@ -1154,7 +2654,50 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Has Accepted Notice
+             * @description The privacy notice that is in force now
+             */
+            has_accepted_notice: boolean;
+            /**
+             * Allows Home Media
+             * @description Photos and videos from their home
+             */
+            allows_home_media: boolean;
         };
+        /**
+         * Verdict
+         * @description About a price, never about a person. The worst line decides the whole quote.
+         * @enum {string}
+         */
+        Verdict: "FAIR" | "OVERPRICED" | "LEAK_TEST_FIRST" | "GAUGE_PHOTO_FIRST" | "UNCLEAR";
+        /**
+         * VerdictIn
+         * @description The verdict on the whole quote follows from its items.
+         */
+        VerdictIn: {
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["JudgedLine"][];
+            /**
+             * Added Lines
+             * @default []
+             */
+            added_lines: components["schemas"]["AddedLine"][];
+            /** Reason */
+            reason: string;
+            /** Ask */
+            ask?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * VerdictSource
+         * @enum {string}
+         */
+        VerdictSource: "REVIEWER" | "BOTH";
         /** WarrantyOut */
         WarrantyOut: {
             /**
@@ -1361,6 +2904,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["TokenOut"] | components["schemas"]["TwoStepOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finish_two_step_login_auth_two_step_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoStepVerify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["TokenOut"];
                 };
             };
@@ -1475,6 +3060,164 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserOut"];
                 };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    agree_me_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stop_home_media_me_consents_home_media_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_my_data_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_my_account_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation error */
             422: {
@@ -2186,6 +3929,1208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobApproveOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_quote_checks_quote_checks_get: {
+        parameters: {
+            query?: {
+                home_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_QuoteCheckOut_"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_quote_check_quote_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteCheckCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quote_check_quote_checks__quote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    renew_quote_link_quote_checks__quote_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_on_quote_quote_checks__quote_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_quote_outcome_quote_checks__quote_id__outcome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteOutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    close_quote_check_quote_checks__quote_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quote_link_quote_link__link_token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteAppliance"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_quote_link_quote_link__link_token__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteLinkStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestQuote"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_guest_quote_quote_upload__device_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestQuote"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_quote_quote_upload__device_key__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteSend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestQuote"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_prices_payments_prices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prices"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_home_plan_homes__home_id__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"] | null;
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    buy_home_plan_homes__home_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                home_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pay_quote_fee_quote_checks__quote_id__fee_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeeChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    use_plan_for_quote_quote_checks__quote_id__use_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCheckDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_payment_payments__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh_payment_payments__payment_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulate_payment_payments__payment_id__simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_reviews_reviews_get: {
+        parameters: {
+            query?: {
+                done?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReviewOut_"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_review_reviews__quote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claim_review_reviews__quote_id__claim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewClaim"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    give_verdict_reviews__quote_id__verdict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewDetail"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_price_book_price_book_get: {
+        parameters: {
+            query?: {
+                city?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceBook"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_prices_price_book_prices_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PriceStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PricePointOut_"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_price_price_book_prices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricePointIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePointOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_price_price_book_prices__price_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricePointChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricePointOut"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_prices_price_book_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceImportReport"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_metrics_metrics_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Metrics"];
                 };
             };
             /** @description Validation error */

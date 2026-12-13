@@ -105,7 +105,7 @@ async def assign_worker(
     if job.status not in (JobStatus.OPEN, JobStatus.ASSIGNED):
         raise _invalid_status(job, "assign a worker to")
     worker = await session.get(User, body.worker_id)
-    if worker is None or worker.role != "technician":
+    if worker is None or worker.deleted_at or worker.role != "technician":
         raise NotFoundError("Worker not found")
     if job.worker_id != worker.id:
         if job.worker_id is not None:

@@ -98,6 +98,17 @@ await escrow.POST("/escrow/{escrow_id}/release", {
 
 1. `core.POST("/auth/request-otp", { body: { phone } })`, with the phone as `+919876543210`. In development the answer holds the code in `dev_otp`.
 2. `core.POST("/auth/verify-otp", { body: { phone, otp, role } })` returns `access_token` and `user`. `role` and `full_name` are only used when the number is new.
+3. Reviewers and admins get `{ ticket, secret, app_address }` instead. Ask for the code of their authenticator app and send `POST /auth/two-step` with `ticket` and `code`; that returns the token. `secret` and `app_address` (for a QR code) are only there until the first time it works. A ticket lasts a few minutes, and a code works once.
+
+The refresh cookie is `SameSite=Strict`, so a browser only sends it to the site it is on. Call
+`verify-otp`, `two-step`, `refresh` and `logout` through the website's own address, which passes them
+on (`rewrites` in `frontend/next.config.ts`); everything else goes straight to the gateway.
+
+### Consent and personal data
+
+1. While `user.has_accepted_notice` is false, show the notice and send `POST /me/consents` with `kind: "NOTICE"`, `notice_version` and `language`. Other calls answer 403 until then. Staff don't need it.
+2. `user.allows_home_media` is a second, separate yes: `kind: "HOME_MEDIA"`. `POST /quote-checks` needs it. `DELETE /me/consents/home-media` takes it back and deletes the photos and videos.
+3. `GET /me/export` is everything we keep. `DELETE /me` deletes the account, and can't be undone.
 
 ### Upload a file
 
@@ -125,6 +136,62 @@ Notifications link to this page of the frontend. It needs no login.
 4. `POST /worker-link/{token}/submit-proof` (core). Jobs with an `EXTERNAL_LOCAL_WORKER` also need the worker's name and phone.
 
 A 410 `LINK_EXPIRED` means the job is finished.
+
+### Quote Check
+
+The family's side needs a login:
+
+1. `POST /quote-checks` (core) with `home_id`, `asset_id` (an AC) and the AC's details. Share `/q/{link_token}` from the answer.
+2. Poll `GET /quote-checks/{id}` while it is `LINK_SENT`, `UPLOADED` or `IN_REVIEW`. `POST /quote-checks/{id}/link` replaces the link; the old one stops working.
+3. From `UPLOADED` on, `GET /media/quote-checks/{id}/files` (ai) returns signed URLs by file ID for 5 minutes. `review_due_at` is when the verdict is expected.
+4. At `VERDICT_READY`, `result` is the verdict on the whole quote, `verdict` has its reason and question, and each line has its own `verdict`. An `OVERPRICED` line has `fair_min_paise` and `fair_max_paise`.
+5. `POST /quote-checks/{id}/decision` with `APPROVE`, `REVISE` or `REJECT`. It is final. After `REVISE`, open `next_version_id`: a new check with its own link. Lists leave out the replaced one.
+
+The link's side, `/q/[token]`, needs none:
+
+1. `GET /quote-link/{token}` (core) names the AC and does not claim the link.
+2. Make a key of 32 random bytes in URL-safe base64 (43 characters), **save it on the phone first**, then `POST /quote-link/{token}/start` with `device_key` and `consent: { notice_version, language }`: the yes of the person who lives there. Repeating it with the same key is safe. Every later call uses the key instead of the token. Another phone gets 409 `LINK_USED`.
+3. Live capture: `POST /media/quote-upload/{key}/capture-code` (ai), show the code, then pass it as `capture_code`. A code works once, for 10 minutes.
+4. `POST /media/quote-upload/{key}/files` returns `missing_parts`. `PUT` each part, `part_bytes` of the file at a time, then `POST …/files/{id}/complete`. After a failure, `GET …/files/{id}` gives new URLs for what is still missing.
+5. Poll `GET /media/quote-upload/{key}/files` while a file is `PROCESSING`. It ends `READY`, or `FAILED` with an `error_code`.
+6. `POST /quote-upload/{key}/send` (core) with typed `lines` (may be empty if there is a photo of the quote) and, if given, the technician's `upi_id`. Nothing can change after that.
+
+A 410 `LINK_EXPIRED` means 48 hours have passed. `asked` is the family's question when this replaces an earlier quote.
+
+A reviewer's side needs the role `reviewer` or `admin`:
+
+1. `GET /reviews` (core) lists what waits, the one due first at the top; `?done=true` lists finished ones.
+2. `POST /reviews/{id}/claim` before judging. 409 `REVIEW_TAKEN` means someone else has it; `take_over: true` takes it from them.
+3. `POST /reviews/{id}/verdict` with one judgement for every line. `added_lines` are items read from the photo. The server works out the verdict on the whole quote. 422 `ABOUT_A_PERSON` means a text accuses the technician; show its `message`.
+
+`price_ranges` in a review has the usual price of every item that the price book knows for that city: `low_paise` to `high_paise` is the fair range, `level` and `place` say where the prices come from, and `is_low_data` means fewer than 5. Suggest `OVERPRICED` above 1.25 × `high_paise`, unless a gas rule applies.
+
+After `APPROVED`, HomeCare's fee and the technician's money are two separate things:
+
+1. `GET /payments/prices` (core) has the fees. `is_open: false` means that nobody can pay now; `is_test` that no real money moves.
+2. `GET /homes/{id}/plan` is the home's plan or `null`. With `checks_left`, call `POST /quote-checks/{id}/use-plan`. Otherwise `POST /quote-checks/{id}/fee` with `kind` `CHECK` or `PLAN`, then send the browser to `link_url`, unless `status` is `PAID` already. These need no `Idempotency-Key`: a repeated call gives the same open link, and one fee is never taken twice.
+3. The payment service sends the family back to `/payments/{payment_id}`. `POST /payments/{id}/refresh` asks it whether the link was paid. Never trust the address alone.
+4. `technician_upi_id` is what came with the quote, or `null`. The family pays it themselves; HomeCare doesn't see that payment.
+5. `POST /quote-checks/{id}/outcome` with `final_amount_paise` and `is_fixed`, from `PAID` on. `true` closes the check. `false` leaves it at `OUTCOME_RECORDED`, where it can be told again or ended with `POST /quote-checks/{id}/close`.
+
+`POST /homes/{id}/plan` buys a plan without a quote; 409 `PLAN_ACTIVE` means that the home still has checks left.
+
+### Numbers
+
+`GET /metrics?days=30` (core) is for the role `admin`. `paid_per_day` has every day, also the empty ones. Shares are for you to work out: `changed` of `finished`, `agreed_items` of `suggested_items`.
+
+### Price book
+
+For the role `admin`:
+
+1. `GET /price-book?city=` (core) returns the same ranges, the cities with prices, and how many prices are `waiting`.
+2. `POST /price-book/prices` adds one. 409 `PRICE_EXISTS` means it is already there.
+3. `POST /price-book/import` takes the text of a CSV file. Send `check_only: true` first and show `problems`; then send the same text with `false`. A file with problems adds nothing (422 `PRICE_FILE_HAS_PROBLEMS`). Importing a file twice adds nothing new.
+4. `PATCH /price-book/prices/{id}` with `IN_USE` or `LEFT_OUT` decides whether a price counts. Prices are never deleted.
+
+### Messages
+
+`GET /notifications` (ai) has `unread`, the number for the bell. `POST /notifications/read` marks all as seen. The texts are in the app: `template_name` says which one, `payload_json` fills it.
 
 ### Before/after slider and "Approve & Release Escrow"
 

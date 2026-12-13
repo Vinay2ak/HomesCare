@@ -1,0 +1,114 @@
+# Runs by itself on every push and pull request, and once a week for newly found security holes.
+name: checks
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "30 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: make test-all
+
+  web-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Known holes in the packages that visitors get
+        run: npm audit --omit=dev --audit-level=high
+
+  # A family, a technician and a reviewer go through one Quote Check in a real browser.
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Start the backend with its demo data
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          make migrate-all
+          make up
+          make seed
+      - name: Build the website and go through it
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run test:e2e
+      - if: failure()
+        run: docker compose logs --tail=200
+        working-directory: backend
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The exact contents of each image, so that a changed one is never run.
+      GITLEAKS: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+      TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # gitleaks reads every old version too.
+      - name: Passwords or keys committed by mistake
+        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" git /repo -c /repo/.gitleaks.toml --redact
+      - name: Unsafe Python code
+        if: always()
+        run: pipx run bandit==1.9.4 -q -r services/*/app shared/homecare_shared scripts deploy -ll
+        working-directory: backend
+      - name: Known holes in the Python packages
+        if: always()
+        working-directory: backend
+        run: |
+          for service in core-api escrow-service ai-media-service; do
+            (cd "services/$service" && pipx run uv==0.10.2 export -q --frozen --no-dev --no-emit-project \
+              --no-emit-package homecare-shared > "/tmp/$service.txt")
+            pipx run pip-audit==2.10.1 --disable-pip --require-hashes -r "/tmp/$service.txt"
+          done
+      - name: Known holes in the server that goes live
+        if: always()
+        run: |
+          docker build -q -f backend/deploy/Dockerfile -t homecare-deploy backend
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 homecare-deploy

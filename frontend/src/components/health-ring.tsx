@@ -1,3 +1,4 @@
+import type { Language } from "@/lib/language";
 import { cn } from "@/lib/utils";
 
 interface HealthRingProps {
@@ -5,10 +6,16 @@ interface HealthRingProps {
   size?: "sm" | "lg";
   /** `state` turns terracotta below 80. `forest` is for the passport's headline ring. */
   tone?: "state" | "forest";
+  language?: Language;
 }
 
 /** A home's health score from 0 to 100. */
-export function HealthRing({ score, size = "sm", tone = "state" }: HealthRingProps) {
+export function HealthRing({
+  score,
+  size = "sm",
+  tone = "state",
+  language = "en",
+}: HealthRingProps) {
   const large = size === "lg";
   const stroke = large ? 2 : 5;
   const radius = 32 - stroke / 2;
@@ -16,7 +23,9 @@ export function HealthRing({ score, size = "sm", tone = "state" }: HealthRingPro
   return (
     <div
       role="img"
-      aria-label={`Home health ${score} out of 100`}
+      aria-label={
+        language === "hi" ? `घर की सेहत 100 में से ${score}` : `Home health ${score} out of 100`
+      }
       className={cn("relative shrink-0", large ? "size-40" : "size-16")}
     >
       <svg viewBox="0 0 64 64" fill="none" strokeWidth={stroke} className="size-full -rotate-90">
