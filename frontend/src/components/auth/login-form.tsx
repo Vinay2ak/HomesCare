@@ -348,9 +348,10 @@ function CodeStep({
             onResend();
           }}
         />
-        {process.env.NODE_ENV === "development" && devOtp && (
+        {/* The backend sends it only while no SMS provider is connected. */}
+        {devOtp && (
           <span className="text-muted-foreground">
-            Dev OTP: <span className="figure select-all">{devOtp}</span>
+            {t("Demo code:", "डेमो कोड:")} <span className="figure select-all">{devOtp}</span>
           </span>
         )}
       </div>

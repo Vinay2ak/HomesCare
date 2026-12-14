@@ -17,6 +17,8 @@ export async function logIn(page: Page, phone: string, landsOn: string, language
   await page.getByRole("button", { name: isHindi ? "आगे बढ़ें" : "Continue" }).click();
   const { dev_otp } = await (await sent).json();
   if (!dev_otp) throw new Error("The backend is not in development mode");
+  // Without SMS, the screen is the only place where a person can read it.
+  await expect(page.getByText(dev_otp)).toBeVisible();
   await page.getByLabel(isHindi ? "6 अंकों का कोड" : "6-digit code").fill(dev_otp);
   if (phone === DEMO_REVIEWER) await secondStep(page);
   await page.waitForURL(`**${landsOn}`);
